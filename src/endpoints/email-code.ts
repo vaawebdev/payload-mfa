@@ -20,7 +20,7 @@ export const emailCode = createEndpoint({
     if (
       !userKey ||
       purpose === 'register' ||
-      !listMethods(await getStatus(req, userKey)).includes('email')
+      !listMethods(options, await getStatus(req, userKey)).includes('email')
     ) {
       throw new MfaError('method_unavailable', 'Use another way to verify.')
     }

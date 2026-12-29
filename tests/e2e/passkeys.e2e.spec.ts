@@ -4,6 +4,7 @@ import { startCms, type Cms } from '../helpers/cms'
 import {
   addPasskey,
   createPerson,
+  moveCredentials,
   getSignedInEmail,
   signIn,
   signInWithPasskey,
@@ -88,4 +89,18 @@ test('signs in while wrong passwords lock the account, and keeps the lock', asyn
 
   expect((await signInWithPasskey(cms, device)).reply.cookie).toBeDefined()
   expect((await startSignIn(cms, person)).token).toBeUndefined()
+})
+
+test('falls back to an emailed code when the passkey belongs to another hostname', async () => {
+  const { person } = await createPersonWithPasskey()
+  await moveCredentials(cms, person)
+
+  const { methods, passkeyOptions } = await startSignIn(cms, person)
+  expect(methods).toEqual(['email'])
+  expect(passkeyOptions).toBeNull()
+  const cookie = await signIn(cms, person)
+  expect(cookie).toBeDefined()
+  const { status } = await addPasskey(cms, person, cookie)
+  expect(status.credentials).toHaveLength(2)
+  expect((await startSignIn(cms, person)).methods).toEqual(['passkey', 'recovery'])
 })

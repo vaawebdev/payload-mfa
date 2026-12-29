@@ -60,6 +60,7 @@ export const protectUsers = (
               path: `${PACKAGE_PATH}/rsc#SecurityField`,
               serverProps: {
                 canResetUser: options.canResetUser,
+                rpId: new URL(options.serverURL).hostname,
                 isRequired: options.required,
                 isEveryChange,
               },

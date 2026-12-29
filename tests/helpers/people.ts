@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { TOTP } from 'otpauth'
 import { vi } from 'vitest'
+import { MFA_CREDENTIALS } from '../../src/constants'
 import { createAuthenticator, type Authenticator, type PasskeyAnswerOptions } from './authenticator'
 import type { Cms, Reply } from './cms'
 
@@ -110,3 +111,10 @@ export const runAfterPasswordCheck = ({ payload }: Cms, task: () => Promise<unkn
     }
   })
 }
+
+export const moveCredentials = ({ payload }: Cms, { id }: Person) =>
+  payload.db.updateMany({
+    collection: MFA_CREDENTIALS,
+    where: { userKey: { equals: `admins:${id}` } },
+    data: { rpId: 'old.example.test' },
+  })

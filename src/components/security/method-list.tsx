@@ -6,6 +6,7 @@ import { RowButton } from './row-button.tsx'
 
 export type MethodListProps = {
   status: MfaStatus
+  rpId: string
   onRename: (credential: MfaStatusCredential) => void
   onRemove: (target: RemoveTarget) => void
   onReplaceRecoveryCodes: () => void
@@ -13,6 +14,7 @@ export type MethodListProps = {
 
 export const MethodList = ({
   status,
+  rpId,
   onRename,
   onRemove,
   onReplaceRecoveryCodes,
@@ -26,6 +28,7 @@ export const MethodList = ({
         <CredentialRow
           key={credential.id}
           credential={credential}
+          isUsable={credential.rpId === rpId}
           onRename={() => onRename(credential)}
           onRemove={() =>
             onRemove({ name: credential.name, path: `/credentials/${credential.id}` })

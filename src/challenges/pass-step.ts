@@ -54,7 +54,7 @@ export const passStep = async (
   const { challenge, user, answer } = input
   const userKey = toUserKey(req.payload, user.id)
   await finishChallenge(req, challenge)
-  const methods = listMethods(await getStatus(req, userKey))
+  const methods = listMethods(options, await getStatus(req, userKey))
   if (!methods.includes(answer.method)) {
     throw new MfaError('method_unavailable', 'Use another way to verify.')
   }

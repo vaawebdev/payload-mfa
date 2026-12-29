@@ -2,6 +2,7 @@ import type { PayloadRequest } from 'payload'
 import { getCredentials } from '../methods/get-credentials.ts'
 import { getPasskeyOptions } from '../methods/get-passkey-options.ts'
 import { getStatus } from '../methods/get-status.ts'
+import { isUsableHere } from '../methods/is-usable-here.ts'
 import { listMethods } from '../methods/list-methods.ts'
 import { toUserKey } from '../sessions/user-key.ts'
 import type { MfaOptions, MfaStepOutput, MfaUser } from '../types.ts'
@@ -22,9 +23,10 @@ export const createStep = async (
   { purpose, user }: CreateStepInput,
 ): Promise<CreatedStep> => {
   const userKey = toUserKey(req.payload, user.id)
-  const methods = listMethods(await getStatus(req, userKey))
+  const methods = listMethods(options, await getStatus(req, userKey))
+  const credentials = (await getCredentials(req, userKey)).filter(isUsableHere(options))
   const passkeyOptions = methods.includes('passkey')
-    ? await getPasskeyOptions(options, await getCredentials(req, userKey))
+    ? await getPasskeyOptions(options, credentials)
     : null
   const webauthnChallenge = passkeyOptions?.challenge
   const token = await createChallenge(req, { purpose, userKey, webauthnChallenge })

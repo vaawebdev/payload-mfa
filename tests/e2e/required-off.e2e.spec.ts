@@ -5,7 +5,9 @@ import {
   confirm,
   createPerson,
   getSignedInEmail,
+  moveCredentials,
   runAfterPasswordCheck,
+  startSignIn,
 } from '../helpers/people'
 
 let cms: Cms
@@ -78,4 +80,13 @@ test('refuses a sign-in when wrong passwords lock the account meanwhile', async 
     where: { id: { equals: id } },
   })
   expect(new Date(user!.lockUntil).toISOString()).toBe(lockUntil)
+})
+
+test('never signs in with only a password when the passkey belongs to another hostname', async () => {
+  const person = await createPerson(cms)
+  const cookie = await signInWithPassword(person.email, person.password)
+  await addPasskey(cms, person, cookie!)
+  await moveCredentials(cms, person)
+  expect(await signInWithPassword(person.email, person.password)).toBeUndefined()
+  expect((await startSignIn(cms, person)).methods).toEqual(['email'])
 })

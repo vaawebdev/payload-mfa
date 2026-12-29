@@ -9,6 +9,7 @@ import { SecuritySection } from './security-section.tsx'
 
 export type SecurityFieldProps = UIFieldServerProps & {
   canResetUser?: CanResetUser
+  rpId: string
   isRequired: boolean
   isEveryChange: boolean
 }
@@ -17,6 +18,7 @@ export const SecurityField = async ({
   id,
   req,
   canResetUser,
+  rpId,
   isRequired,
   isEveryChange,
 }: SecurityFieldProps) => {
@@ -34,6 +36,7 @@ export const SecurityField = async ({
       {isOwnPage && (
         <SecuritySection
           initialStatus={await getStatus(req, toUserKey(payload, id))}
+          rpId={rpId}
           isRequired={isRequired}
         />
       )}

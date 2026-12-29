@@ -15,8 +15,9 @@ export const getStatus = async (req: PayloadRequest, userKey: UserKey): Promise<
     }),
   ])
   return {
-    credentials: credentials.map(({ id, kind, name, createdAt, lastUsedAt }) => ({
+    credentials: credentials.map(({ id, rpId, kind, name, createdAt, lastUsedAt }) => ({
       id,
+      rpId,
       kind,
       name,
       createdAt,

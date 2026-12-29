@@ -101,7 +101,7 @@ export type MfaStepOutput = {
 
 export type MfaStatusCredential = Pick<
   MfaCredential,
-  'id' | 'kind' | 'name' | 'createdAt' | 'lastUsedAt'
+  'id' | 'rpId' | 'kind' | 'name' | 'createdAt' | 'lastUsedAt'
 >
 
 export type MfaStatus = {

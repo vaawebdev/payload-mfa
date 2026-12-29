@@ -26,10 +26,11 @@ import { useSecurity } from './use-security.ts'
 
 export type SecuritySectionProps = {
   initialStatus: MfaStatus
+  rpId: string
   isRequired: boolean
 }
 
-export const SecuritySection = ({ initialStatus, isRequired }: SecuritySectionProps) => {
+export const SecuritySection = ({ initialStatus, rpId, isRequired }: SecuritySectionProps) => {
   const { confirmedTask, status, recoveryCodes, applyOutput } = useSecurity(initialStatus)
   const { apiRoute, run } = confirmedTask
   const { openModal } = useModal()
@@ -74,6 +75,7 @@ export const SecuritySection = ({ initialStatus, isRequired }: SecuritySectionPr
       <SecurityIntro hasMethod={methodCount > 0} isRequired={isRequired} />
       <MethodList
         status={status}
+        rpId={rpId}
         onRename={askToRename}
         onRemove={askToRemove}
         onReplaceRecoveryCodes={() => openModal(REPLACE_CODES_DIALOG)}
