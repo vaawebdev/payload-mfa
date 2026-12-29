@@ -8,6 +8,7 @@ import { countCodeAttempt } from '../../src/methods/count-code-attempt'
 import { startCms, type Cms } from '../helpers/cms'
 import {
   addPasskey,
+  confirm,
   createPerson,
   getEmailedCode,
   signIn,
@@ -151,4 +152,21 @@ test.skipIf(isSqlite)('signs in with the right code while a wrong one is counted
   expect((await cms.call('/mfa/login/verify', { body })).status).toBe(200)
   expect(attempt).toBeDefined()
   await attempt
+})
+
+test('keeps the last passkey when its recovery codes cannot be removed', async () => {
+  const person = await createPerson(cms)
+  const cookie = await signIn(cms, person)
+  const { device, status } = await addPasskey(cms, person, cookie)
+  await confirm(cms, person, cookie, device)
+  const { db } = cms.payload
+  const deleteMany = db.deleteMany.bind(db)
+  vi.spyOn(db, 'deleteMany').mockImplementation(async (args) => {
+    if (args.collection === MFA_RECOVERY_CODES) throw new Error('the database is down')
+    return deleteMany(args)
+  })
+
+  const route = `/mfa/credentials/${status.credentials[0]!.id}`
+  expect((await cms.call(route, { method: 'DELETE', cookie })).status).toBe(500)
+  expect((await signInWithPasskey(cms, device)).reply.cookie).toBeDefined()
 })

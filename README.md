@@ -79,7 +79,7 @@ People who are signed in stay signed in, so each step applies from their next si
 
 ## Limits
 
-- The users collection needs email sign-in, `useSessions` and `maxLoginAttempts`. It and the `confirmCollections` cannot use `trash`, `versions` or `folders`, and bulk edit is off for them.
+- The users collection needs email sign-in, `useSessions` and `maxLoginAttempts`. It and the `confirmCollections` cannot use `trash`, `versions` or `folders`, and bulk edit, bulk upload and "Copy to locale" are off for them. The `confirmCollections` cannot use `orderable` either.
 - `payload.login()` and the built-in login endpoint never return a session. Sign in through the admin page.
 - API keys and your own `auth.strategies`, such as SSO, skip the second step. People signed in that way cannot create or delete users, change how they sign in, or change the `confirmCollections`.
 - `afterOperation` hooks of the users collection do not run for sign-ins. Use `afterLogin`, which does.

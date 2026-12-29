@@ -73,3 +73,21 @@ test('keeps its components in the import map while it is disabled', async () => 
   expect(enabled.size).toBeGreaterThan(0)
   expect(collectPaths(await applyPlugin({ ...setup, disabled: true }))).toEqual(enabled)
 })
+
+test('turns off the admin actions that cannot ask to confirm', async () => {
+  const setup = (keys: object) => ({
+    confirmCollections: ['keys'],
+    config: {
+      collections: [
+        { slug: 'admins', auth: true, fields: [] },
+        { slug: 'keys', fields: [], ...keys },
+      ],
+    },
+  })
+  await expect(applyPlugin(setup({ orderable: true }))).rejects.toThrow('orderable')
+
+  const { collections } = await applyPlugin(setup({ upload: { staticDir: 'keys' } }))
+  const keys = collections?.find(({ slug }) => slug === 'keys')
+  expect(keys?.upload).toEqual({ staticDir: 'keys', bulkUpload: false })
+  expect(keys?.admin?.disableCopyToLocale).toBe(true)
+})

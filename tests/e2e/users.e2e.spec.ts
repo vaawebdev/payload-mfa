@@ -1,4 +1,4 @@
-import { beforeAll, beforeEach, expect, test } from 'vitest'
+import { beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import {
   MFA_ACCOUNTS,
   MFA_CHALLENGES,
@@ -92,4 +92,12 @@ test('removes everything about a deleted user', async () => {
 test.each(PRIVATE_COLLECTIONS)('hides %s from the API', async (collection) => {
   const { status } = await cms.call(`/${collection}`, { method: 'GET', cookie: adminCookie })
   expect(status).toBe(403)
+})
+
+test('writes nothing for a change from someone who is not signed in', async () => {
+  const updateOne = vi.spyOn(cms.payload.db, 'updateOne')
+  const body = { blocked: true }
+  expect((await cms.call(`/admins/${person.id}`, { method: 'PATCH', body })).status).toBe(403)
+  expect(updateOne).not.toHaveBeenCalled()
+  updateOne.mockRestore()
 })

@@ -1,5 +1,6 @@
+import { setTimeout as wait } from 'node:timers/promises'
 import type { Payload } from 'payload'
-import { NOT_YOU_ADVICE } from '../constants.ts'
+import { NOT_YOU_ADVICE, NOTICE_WAIT_MS } from '../constants.ts'
 import type { MfaNoticeEmail, MfaOptions } from '../types.ts'
 import { logEmailFailure } from './log-email-failure.ts'
 
@@ -8,7 +9,7 @@ export type SendNoticeInput = {
   advice?: string
 } & MfaNoticeEmail
 
-export const sendNotice = async (
+const send = async (
   payload: Payload,
   options: MfaOptions,
   { email, title, message, advice = NOT_YOU_ADVICE }: SendNoticeInput,
@@ -22,4 +23,12 @@ export const sendNotice = async (
   } catch (error) {
     logEmailFailure(payload, error, 'Failed to send a security notice')
   }
+}
+
+export const sendNotice = async (
+  payload: Payload,
+  options: MfaOptions,
+  input: SendNoticeInput,
+): Promise<void> => {
+  await Promise.race([send(payload, options, input), wait(NOTICE_WAIT_MS)])
 }

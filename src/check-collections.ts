@@ -8,5 +8,6 @@ export const checkCollections = ({ collections = [] }: Config, slugs: string[]):
       throw new Error(`mfa: there is no "${slug}" collection for \`confirmCollections\``)
     }
     checkCollection(collection)
+    if (collection.orderable) throw new Error(`mfa: \`orderable\` is not supported in "${slug}"`)
   }
 }

@@ -8,17 +8,18 @@ import { notifyOldEmail } from './hooks/notify-old-email.ts'
 import { protectSignInDetails } from './hooks/protect-sign-in-details.ts'
 import { requireSecondStep } from './hooks/require-second-step.ts'
 import { DELETE_MANY_DIALOG, PACKAGE_PATH } from './constants.ts'
+import { turnOffUnconfirmedActions } from './turn-off-unconfirmed-actions.ts'
 import type { MfaOptions } from './types.ts'
 
 export const protectUsers = (
-  collection: CollectionConfig,
+  incomingCollection: CollectionConfig,
   options: MfaOptions,
 ): CollectionConfig => {
+  const collection = turnOffUnconfirmedActions(incomingCollection)
   const isEveryChange = options.confirmCollections?.includes(collection.slug) ?? false
 
   return {
     ...collection,
-    disableBulkEdit: true,
     admin: {
       ...collection.admin,
       components: {
