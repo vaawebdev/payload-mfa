@@ -5,6 +5,7 @@ export type MfaUser = TypedUser & {
   email: string
   hash?: string | null
   sessions?: UserSession[]
+  lockUntil?: Date | string | null
   _verified?: boolean | null
 }
 

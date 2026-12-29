@@ -1,4 +1,5 @@
 import { attemptChallenge } from '../challenges/attempt-challenge.ts'
+import { cancelOpenSteps } from '../challenges/cancel-open-steps.ts'
 import { challengeExpired } from '../challenges/challenge-expired.ts'
 import { finishChallenge } from '../challenges/finish-challenge.ts'
 import { ensureRecoveryCodes } from '../methods/ensure-recovery-codes.ts'
@@ -41,6 +42,7 @@ export const totpEnable = createEndpoint({
         onlyIf: { totpPendingSecret: { equals: totpPendingSecret } },
       })
       if (!enabled) throw challengeExpired()
+      await cancelOpenSteps(req, userId)
       return ensureRecoveryCodes(req, userId)
     })
     await sendNotice(payload, options, {

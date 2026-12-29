@@ -1,6 +1,7 @@
 import { verifyRegistrationResponse } from '@simplewebauthn/server'
 import { attemptChallenge } from '../challenges/attempt-challenge.ts'
 import { challengeExpired } from '../challenges/challenge-expired.ts'
+import { cancelOpenSteps } from '../challenges/cancel-open-steps.ts'
 import { finishChallenge } from '../challenges/finish-challenge.ts'
 import { assertCanAddCredential } from '../methods/assert-can-add-credential.ts'
 import { ensureRecoveryCodes } from '../methods/ensure-recovery-codes.ts'
@@ -51,6 +52,7 @@ export const credentialCreate = createEndpoint({
       assertCanAddCredential(credentials)
       const name = pickCredentialName({ kind, aaguid, credentials })
       await finishChallenge(req, challenge)
+      await cancelOpenSteps(req, userId)
       await payload.db.create({
         collection: MFA_CREDENTIALS,
         data: {

@@ -1,3 +1,4 @@
+import { cancelOpenSteps } from '../challenges/cancel-open-steps.ts'
 import { getStatus } from '../methods/get-status.ts'
 import { hasOwnMethod } from '../methods/has-own-method.ts'
 import { replaceRecoveryCodes } from '../methods/replace-recovery-codes.ts'
@@ -20,6 +21,7 @@ export const recoveryCodesReplace = createEndpoint({
     }
     const recoveryCodes = await runWithLockedUser(req, userId, async () => {
       await requireConfirmation(req, options)
+      await cancelOpenSteps(req, userId)
       return replaceRecoveryCodes(req, userId)
     })
     await sendNotice(payload, options, {

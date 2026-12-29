@@ -199,3 +199,52 @@ test('refuses a code sent to the old address when the email changes meanwhile', 
   const reply = await answerSignIn(cms, newPerson, { method: 'email', code })
   expect(reply.code).toBe('invalid_code')
 })
+
+test('refuses a passkey that its owner removes during the sign-in', async () => {
+  const person = await createPerson(cms)
+  const cookie = await signIn(cms, person)
+  const { device, status } = await addPasskey(cms, person, cookie)
+  await confirm(cms, person, cookie, device)
+  const { token, passkeyOptions } = await startSignIn(cms, person)
+  runAfter('updateOne', MFA_CREDENTIALS, () =>
+    cms.call(`/mfa/credentials/${status.credentials[0]!.id}`, { method: 'DELETE', cookie }),
+  )
+
+  const body = { token, method: 'passkey', credential: device.answer(passkeyOptions!) }
+  const reply = await cms.call('/mfa/login/verify', { body })
+  expect(reply.cookie).toBeUndefined()
+  const where = { userId: { equals: String(person.id) } }
+  const { totalDocs } = await cms.payload.db.count({ collection: MFA_CREDENTIALS, where })
+  expect(totalDocs).toBe(0)
+})
+
+test('refuses an old recovery code when the codes are replaced during the sign-in', async () => {
+  const person = await createPerson(cms)
+  const cookie = await signIn(cms, person)
+  const { device, recoveryCodes } = await addPasskey(cms, person, cookie)
+  await confirm(cms, person, cookie, device)
+  runAfter('updateOne', MFA_RECOVERY_CODES, () => cms.call('/mfa/recovery-codes', { cookie }))
+
+  const reply = await answerSignIn(cms, person, { method: 'recovery', code: recoveryCodes[0]! })
+  expect(reply.cookie).toBeUndefined()
+})
+
+test('refuses the second step when wrong passwords lock the account meanwhile', async () => {
+  const person = await createPerson(cms)
+  const { token } = await startSignIn(cms, person)
+  const lockUntil = new Date(Date.now() + 60_000).toISOString()
+  await cms.payload.db.updateOne({ collection: 'admins', id: person.id, data: { lockUntil } })
+
+  const body = { token, method: 'email', code: getEmailedCode(cms, person.email) }
+  expect((await cms.call('/mfa/login/verify', { body })).status).toBe(401)
+})
+
+test('ends an unfinished sign-in with an emailed code when a passkey is added', async () => {
+  const person = await createPerson(cms)
+  const cookie = await signIn(cms, person)
+  const { token } = await startSignIn(cms, person)
+  await addPasskey(cms, person, cookie)
+
+  const body = { token, method: 'email', code: getEmailedCode(cms, person.email) }
+  expect((await cms.call('/mfa/login/verify', { body })).code).toBe('challenge_expired')
+})

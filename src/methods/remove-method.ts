@@ -1,4 +1,5 @@
 import type { PayloadRequest } from 'payload'
+import { cancelOpenSteps } from '../challenges/cancel-open-steps.ts'
 import { MFA_RECOVERY_CODES } from '../constants.ts'
 import { getSession } from '../sessions/get-session.ts'
 import { requireConfirmation } from '../sessions/require-confirmation.ts'
@@ -18,6 +19,7 @@ export const removeMethod = async (
   const { status, notice } = await runWithLockedUser(req, userId, async () => {
     await requireConfirmation(req, options)
     const notice = await remove(userId)
+    if (notice) await cancelOpenSteps(req, userId)
     const status = await getStatus(payload, userId, req)
     if (hasOwnMethod(status)) return { status, notice }
 

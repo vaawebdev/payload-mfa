@@ -2,6 +2,7 @@ import { openStep } from '../challenges/open-step.ts'
 import { getStatus } from '../methods/get-status.ts'
 import { hasOwnMethod } from '../methods/has-own-method.ts'
 import { MfaError } from '../mfa-error.ts'
+import { assertNotLocked } from '../sessions/assert-not-locked.ts'
 import { getUsersCollection } from '../sessions/get-users-collection.ts'
 import { openSession } from '../sessions/open-session.ts'
 import { retryOnConflict } from '../sessions/retry-on-conflict.ts'
@@ -26,10 +27,19 @@ export const login = createEndpoint({
       const userId = String(error.user.id)
       const needsSecondStep = options.required || hasOwnMethod(await getStatus(req.payload, userId))
       const checkUser = (user: MfaUser) => {
+        assertNotLocked(user)
         if (user.hash !== hash || user.email !== email) throw signInAgain()
       }
       if (!needsSecondStep) {
-        return openSession(req, options, { userId, passedSecondStep: false, checkUser })
+        return openSession(req, options, {
+          userId,
+          passedSecondStep: false,
+          checkUser: async (user) => {
+            checkUser(user)
+            const status = await getStatus(req.payload, userId, req)
+            if (hasOwnMethod(status)) throw signInAgain()
+          },
+        })
       }
       return openStep(req, options, { purpose: 'sign_in', userId, email, checkUser })
     }

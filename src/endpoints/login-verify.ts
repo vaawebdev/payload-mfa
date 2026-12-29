@@ -1,6 +1,7 @@
 import { attemptChallenge } from '../challenges/attempt-challenge.ts'
 import { finishChallenge } from '../challenges/finish-challenge.ts'
 import { passStep } from '../challenges/pass-step.ts'
+import { assertNotLocked } from '../sessions/assert-not-locked.ts'
 import { findVerifiedUser } from '../sessions/find-user.ts'
 import { openSession } from '../sessions/open-session.ts'
 import { createEndpoint } from './create-endpoint.ts'
@@ -19,7 +20,10 @@ export const loginVerify = createEndpoint({
     return openSession(req, options, {
       userId,
       passedSecondStep: true,
-      checkUser: () => finishChallenge(req, challenge),
+      checkUser: async (user) => {
+        assertNotLocked(user)
+        await finishChallenge(req, challenge)
+      },
     })
   },
 })
