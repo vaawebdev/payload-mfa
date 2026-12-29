@@ -14,11 +14,12 @@ export const updateAccount = async (
   { userId, data, onlyIf, req }: UpdateAccountInput,
 ): Promise<MfaAccount | null> => {
   const ofUser: Where = { userId: { equals: userId } }
-  return payload.db.updateOne({
+  const account = await payload.db.updateOne({
     collection: MFA_ACCOUNTS,
     where: onlyIf ? { and: [ofUser, onlyIf] } : ofUser,
     data,
     options: { atomic: true },
     req,
   })
+  return account as unknown as MfaAccount | null
 }

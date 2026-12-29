@@ -66,6 +66,7 @@ test('lets an admin reset a user, who is told and signs in by email again', asyn
 
 test('refuses a reset of yourself or without permission', async () => {
   expect((await reset(admin)).status).toBe(403)
+  expect((await reset({ ...admin, id: `0${admin.id}` })).status).not.toBe(200)
   isResetAllowed = false
   expect((await reset(person)).status).toBe(403)
   expect((await signInWithPasskey(cms, device)).reply.cookie).toBeDefined()

@@ -31,12 +31,25 @@ export default buildConfig({
 })
 ```
 
-1. Make sure every admin can receive email. Without another method, that is how they sign in.
+1. Set an `email` adapter that reaches every admin. The plugin does not start without one: people without another method sign in with an emailed code, and use one to add their first method.
 2. Run `payload generate:importmap` and `payload generate:types`.
-3. Create and run a migration for the four new `mfa-*` collections.
-4. Once the new version is live, delete all sessions, so everyone signs in again: empty the `<users>_sessions` table, or unset `sessions` on every user in MongoDB.
+3. Create and run a migration for the four new `mfa-*` collections. MongoDB does not need one.
 
-You need Payload 3.90.2 or newer, any Next 15 or 16 and React 19 version that your Payload supports, and a database with transactions. SQLite needs `transactionOptions: {}`, and MongoDB a replica set named in the URL with `replicaSet`.
+You need Payload 3.90.2 or newer, any Next 15 or 16 and React 19 version that your Payload supports, and a database with transactions:
+
+| Adapter                                    | What to set                                                                              |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `@payloadcms/db-postgres`, Vercel Postgres | Nothing, as long as `transactionOptions` is not `false`.                                 |
+| `@payloadcms/db-sqlite`                    | `transactionOptions: {}`. Writes at the same moment can fail, so use it for small sites. |
+| `@payloadcms/db-mongodb`                   | A replica set, named in the URL with `replicaSet`.                                       |
+
+## Roll it out to an existing site
+
+1. Release with `required: false`. Everyone signs in as before.
+2. Ask your admins to open their account page and add a passkey or an authenticator app. From then on, they need it to sign in.
+3. Set `required: true`. Anyone who has not added a method gets an emailed code at their next sign-in, so nobody is locked out.
+
+People who are signed in stay signed in, so each step applies from their next sign-in.
 
 ## Options
 
@@ -49,7 +62,7 @@ You need Payload 3.90.2 or newer, any Next 15 or 16 and React 19 version that yo
 | `required`            | `true` by default. With `false`, people without a method sign in with only their password. Those who added one still need it.                                                |
 | `canResetUser`        | `({ req }) => boolean`: who can remove another user's sign-in methods from that user's page. Nobody by default. Whoever can also edit users could then take over an account. |
 | `confirmCollections`  | Collections that need a confirmation before a change, such as `['payload-mcp-api-keys']`. Add the users collection to confirm every change to a user, such as a new role.    |
-| `disabled`            | Keeps the tables and turns the second step off. Delete all sessions before turning it back on.                                                                               |
+| `disabled`            | Keeps the tables and turns the second step off. People who sign in meanwhile stay signed in when you turn it back on.                                                        |
 
 ## How it works
 
@@ -62,7 +75,7 @@ You need Payload 3.90.2 or newer, any Next 15 or 16 and React 19 version that yo
 
 ## Limits
 
-- The users collection needs email sign-in, `useSessions` and `maxLoginAttempts`. It and the `confirmCollections` cannot use `trash` or `versions`, and bulk edit is off for them.
+- The users collection needs email sign-in, `useSessions` and `maxLoginAttempts`. It and the `confirmCollections` cannot use `trash`, `versions` or `folders`, and bulk edit is off for them.
 - `payload.login()` and the built-in login endpoint never return a session. Sign in through the admin page.
 - API keys skip the second step, and cannot create or delete users or change how they sign in.
 - `afterOperation` hooks of the users collection do not run for sign-ins. Use `afterLogin`, which does.
@@ -100,12 +113,13 @@ $ pnpm test:e2e
 $ pnpm build
 ```
 
-The tests run the plugin in a small Payload CMS with a temporary SQLite database. CI also runs them, and a sign-in in a real browser, with the oldest and newest supported Payload and Next:
+The tests run the plugin in a small Payload CMS with a temporary SQLite database. CI also runs them, and a sign-in in a real browser, with the oldest and newest supported Payload and Next. It runs them on Postgres and MongoDB too.
 
 ```bash
 $ pnpm --filter oldest test:e2e
 $ pnpm build && pnpm --filter oldest build
 $ TEST_APP=oldest pnpm test:browser
+$ env "$(tests/start-database.sh mongodb)" pnpm test:e2e
 ```
 
 ## License

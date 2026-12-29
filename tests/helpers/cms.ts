@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { mkdtemp } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -49,19 +50,33 @@ export type Cms = {
   call: (route: string, options?: CallOptions) => Promise<Reply>
 }
 
+const createDatabase = async () => {
+  const url = process.env.TEST_DATABASE_URL ?? ''
+  const name = `mfa-${randomUUID()}`
+  if (url.startsWith('mongodb:')) {
+    const { mongooseAdapter } = await import('@payloadcms/db-mongodb')
+    return mongooseAdapter({ url, connectOptions: { dbName: name } })
+  }
+  if (url.startsWith('postgres:')) {
+    const { postgresAdapter } = await import('@payloadcms/db-postgres')
+    return postgresAdapter({ pool: { connectionString: url }, schemaName: name })
+  }
+  const directory = await mkdtemp(path.join(tmpdir(), 'payload-mfa-'))
+  return sqliteAdapter({
+    client: { url: `file:${path.join(directory, 'cms.db')}` },
+    transactionOptions: {},
+  })
+}
+
 export const startCms = async (options: Partial<MfaPluginConfig> = {}): Promise<Cms> => {
   const mails: SendEmailOptions[] = []
   const outage = { isOn: false }
-  const directory = await mkdtemp(path.join(tmpdir(), 'payload-mfa-'))
   const config = await buildConfig({
     secret: 'test-secret',
     telemetry: false,
     logger: { options: { level: 'silent' } },
     typescript: { autoGenerate: false },
-    db: sqliteAdapter({
-      client: { url: `file:${path.join(directory, 'cms.db')}` },
-      transactionOptions: {},
-    }),
+    db: await createDatabase(),
     email: () => ({
       name: 'test',
       defaultFromAddress: 'cms@example.test',
@@ -75,7 +90,11 @@ export const startCms = async (options: Partial<MfaPluginConfig> = {}): Promise<
       {
         slug: 'admins',
         auth: { useAPIKey: true, verify: true },
-        fields: [{ name: 'blocked', type: 'checkbox' }],
+        fields: [
+          { name: 'blocked', type: 'checkbox' },
+          { name: 'isTracked', type: 'checkbox' },
+          { name: 'lastSignIn', type: 'date' },
+        ],
         hooks: {
           beforeLogin: [
             async ({ req, user }) => {
@@ -85,6 +104,17 @@ export const startCms = async (options: Partial<MfaPluginConfig> = {}): Promise<
                 req,
               })
               if (blocked || user.collection !== 'admins') throw new Error('blocked')
+            },
+          ],
+          afterLogin: [
+            async ({ req, user }) => {
+              if (!user.isTracked) return
+              await req.payload.update({
+                collection: 'admins',
+                id: user.id,
+                data: { lastSignIn: new Date().toISOString() },
+                req,
+              })
             },
           ],
         },
@@ -103,6 +133,10 @@ export const startCms = async (options: Partial<MfaPluginConfig> = {}): Promise<
     ],
   })
   const payload = await getPayload({ config })
+  if ('collections' in payload.db) {
+    const models = Object.values(payload.db.collections as Record<string, { init: () => unknown }>)
+    await Promise.all(models.map((model) => model.init()))
+  }
 
   const confirmationCookies = new Map<string, string>()
 

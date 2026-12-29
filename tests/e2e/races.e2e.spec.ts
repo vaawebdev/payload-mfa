@@ -81,3 +81,16 @@ test('adds no passkey when its recovery codes cannot be saved', async () => {
   expect((await db.count({ collection: MFA_CREDENTIALS, where })).totalDocs).toBe(0)
   expect((await save()).data.recoveryCodes).toHaveLength(10)
 })
+
+const isSqlite = !process.env.TEST_DATABASE_URL
+
+test.skipIf(isSqlite)('answers requests of the same person at the same moment', async () => {
+  const person = await createPerson(cms)
+  const cookie = await signIn(cms, person)
+  const replies = await Promise.all(
+    Array.from({ length: 8 }, () =>
+      cms.call('/mfa/credentials/options', { cookie, body: { kind: 'passkey' } }),
+    ),
+  )
+  expect(replies.map(({ status }) => status)).toEqual(Array(8).fill(200))
+})

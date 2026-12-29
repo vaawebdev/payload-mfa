@@ -17,7 +17,7 @@ beforeAll(async () => {
 
 test('does not sign in the very first user without the second step', async () => {
   const body = { email: 'first@example.test', password: 'first-password' }
-  const { cookie, data } = await cms.call('/admins/first-register', { body })
+  const { cookie, data } = await cms.call('/admins/first-register/', { body })
 
   expect(data.user?.email).toBe(body.email)
   expect(await getSignedInEmail(cms, cookie)).toBeUndefined()

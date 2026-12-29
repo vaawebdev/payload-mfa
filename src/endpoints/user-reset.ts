@@ -12,11 +12,10 @@ export const userReset = createEndpoint({
   run: async ({ req, options }) => {
     const { payload, routeParams } = req
     const { userId, email } = getSession(req)
-    const isAllowed = await options.canResetUser?.({ req })
-    if (!isAllowed || String(routeParams?.id) === userId) {
-      throw new MfaError('not_allowed', 'You cannot reset this user.', 403)
-    }
+    const notAllowed = new MfaError('not_allowed', 'You cannot reset this user.', 403)
+    if (!(await options.canResetUser?.({ req }))) throw notAllowed
     const user = await findUser(payload, String(routeParams?.id))
+    if (String(user.id) === userId) throw notAllowed
     await requireConfirmation(req, options)
     await resetUser(payload, user.id)
     payload.logger.info({ userId: user.id, resetBy: userId }, 'Reset sign-in methods')

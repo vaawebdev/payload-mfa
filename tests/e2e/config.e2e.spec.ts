@@ -25,6 +25,7 @@ const applyPlugin = async ({ users, config, ...options }: Setup) => {
 test.each<[string, Partial<CollectionConfig>]>([
   ['trash', { trash: true }],
   ['versions', { versions: true }],
+  ['folders', { folders: true }],
   ['no limit on wrong passwords', { auth: { maxLoginAttempts: 0 } }],
   ['usernames', { auth: { loginWithUsername: true } }],
   ['API keys that can be revealed', { auth: { useAPIKey: { reveal: true } } }],

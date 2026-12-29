@@ -25,7 +25,7 @@ export const attemptChallenge = async (
     },
     data: { attempts: { $inc: 1 } },
     options: { atomic: true },
-  })) as MfaChallenge | null
+  })) as unknown as MfaChallenge | null
   if (!challenge) throw challengeExpired()
   return challenge
 }

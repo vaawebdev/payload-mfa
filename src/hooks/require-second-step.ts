@@ -1,12 +1,20 @@
 import type { CollectionBeforeLoginHook } from 'payload'
 import { cancelPendingSteps } from '../challenges/cancel-pending-steps.ts'
-import { PASSWORD_RESET_CONTEXT, SECOND_STEP_PASSED_CONTEXT } from '../constants.ts'
+import {
+  PASSWORD_RESET_CONTEXT,
+  SECOND_STEP_PASSED_CONTEXT,
+  SIGNING_IN_CONTEXT,
+} from '../constants.ts'
 import { SecondStepRequired } from '../sessions/second-step-required.ts'
 
 export const requireSecondStep: CollectionBeforeLoginHook = async ({ collection, req, user }) => {
-  if (req.context[SECOND_STEP_PASSED_CONTEXT]) return user
+  if (req.context[SECOND_STEP_PASSED_CONTEXT]) {
+    req.context[SIGNING_IN_CONTEXT] = true
+    return user
+  }
 
-  const isFirstUser = req.pathname?.endsWith(`/${collection.slug}/first-register`)
+  const pathname = req.pathname?.replace(/\/$/, '')
+  const isFirstUser = pathname?.endsWith(`/${collection.slug}/first-register`)
   if (!req.context[PASSWORD_RESET_CONTEXT] && !isFirstUser) {
     throw new SecondStepRequired({ id: user.id, email: user.email, hash: user.hash })
   }
@@ -20,5 +28,6 @@ export const requireSecondStep: CollectionBeforeLoginHook = async ({ collection,
     req,
     returning: false,
   })
+  req.context[SIGNING_IN_CONTEXT] = true
   return { ...user, sessions }
 }
