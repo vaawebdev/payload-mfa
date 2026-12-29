@@ -374,3 +374,9 @@ test.each(['beforeLogin', 'afterLogin'] as const)(
     expect(req.user).toBeNull()
   },
 )
+
+test('asks before the removal of a key that was saved without its checkbox', async () => {
+  const owner = await createPerson(cms, { apiKey: randomUUID() })
+  expect((await change(owner.id, { enableAPIKey: false })).code).toBe('confirm_required')
+  expect((await change(other.id, { enableAPIKey: false })).status).toBe(200)
+})

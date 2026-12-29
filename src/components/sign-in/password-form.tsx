@@ -4,12 +4,18 @@ import type { FormEvent } from 'react'
 import { getField } from '../shared/get-field.ts'
 import { TextField } from '../shared/text-field.tsx'
 
+export type Prefill = {
+  email?: string
+  password?: string
+}
+
 export type PasswordFormProps = {
+  prefill?: Prefill
   isPending: boolean
   onSubmit: (credentials: { email: string; password: string }) => void
 }
 
-export const PasswordForm = ({ isPending, onSubmit }: PasswordFormProps) => {
+export const PasswordForm = ({ prefill, isPending, onSubmit }: PasswordFormProps) => {
   const { config } = useConfig()
   const forgotUrl = formatAdminURL({
     adminRoute: config.routes.admin,
@@ -29,6 +35,7 @@ export const PasswordForm = ({ isPending, onSubmit }: PasswordFormProps) => {
         label="Email"
         type="email"
         autoComplete="username webauthn"
+        defaultValue={prefill?.email}
         autoFocus
         required
       />
@@ -37,6 +44,7 @@ export const PasswordForm = ({ isPending, onSubmit }: PasswordFormProps) => {
         label="Password"
         type="password"
         autoComplete="current-password"
+        defaultValue={prefill?.password}
         required
         aside={
           <Link href={forgotUrl} prefetch={false}>

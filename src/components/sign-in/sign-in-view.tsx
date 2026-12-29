@@ -17,6 +17,7 @@ export const SignInView = ({ initPageResult, params, searchParams }: AdminViewSe
 
   const serverProps = { i18n, locale, params, payload, permissions, searchParams, user: undefined }
   const { importMap } = payload
+  const { email, password } = admin.autoLogin || {}
 
   return (
     <>
@@ -24,7 +25,7 @@ export const SignInView = ({ initPageResult, params, searchParams }: AdminViewSe
         <Logo {...serverProps} />
       </div>
       {RenderServerComponent({ Component: admin.components.beforeLogin, importMap, serverProps })}
-      <SignIn redirectTo={redirectTo} />
+      <SignIn redirectTo={redirectTo} prefill={{ email, password }} />
       {RenderServerComponent({ Component: admin.components.afterLogin, importMap, serverProps })}
     </>
   )

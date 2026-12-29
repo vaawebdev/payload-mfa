@@ -11,7 +11,11 @@ export default buildConfig({
   serverURL: 'http://localhost:3999',
   telemetry: false,
   typescript: { autoGenerate: false },
-  admin: { user: 'admins', importMap: { baseDir: path.join(directory, 'src') } },
+  admin: {
+    user: 'admins',
+    importMap: { baseDir: path.join(directory, 'src') },
+    autoLogin: { email: 'admin@example.test', prefillOnly: true },
+  },
   collections: [{ slug: 'admins', auth: true, fields: [] }],
   db: sqliteAdapter({
     client: { url: `file:${path.join(directory, 'cms.db')}` },

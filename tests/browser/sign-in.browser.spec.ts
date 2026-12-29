@@ -32,7 +32,7 @@ test('signs in with an emailed code, adds a passkey, signs in with it and delete
 
   await page.goto('/admin/login', { waitUntil: 'networkidle' })
   await expect(page.locator('form')).toHaveAttribute('method', 'post')
-  await page.locator('input[name=email]').fill('admin@example.test')
+  await expect(page.locator('input[name=email]')).toHaveValue('admin@example.test')
   await page.locator('input[name=password]').fill('first-password')
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   const codeField = page.locator('input[autocomplete="one-time-code"]')

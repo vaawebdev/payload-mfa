@@ -6,12 +6,14 @@ import type { MfaStepOutput } from '../../types.ts'
 import '../mfa.css'
 import { SecondStep } from '../second-step/second-step.tsx'
 import { FirstStep } from './first-step.tsx'
+import type { Prefill } from './password-form.tsx'
 
 export type SignInProps = {
   redirectTo: string
+  prefill?: Prefill
 }
 
-export const SignIn = ({ redirectTo }: SignInProps) => {
+export const SignIn = ({ redirectTo, prefill }: SignInProps) => {
   const [step, setStep] = useState<MfaStepOutput | null>(null)
   const openCms = () =>
     new Promise<void>(() => {
@@ -20,7 +22,7 @@ export const SignIn = ({ redirectTo }: SignInProps) => {
       )
     })
 
-  if (!step) return <FirstStep onStep={setStep} onSignedIn={openCms} />
+  if (!step) return <FirstStep prefill={prefill} onStep={setStep} onSignedIn={openCms} />
 
   return (
     <SecondStep

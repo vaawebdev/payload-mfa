@@ -4,6 +4,7 @@ import type { CollectionSlug, PayloadRequest, TypedUser, UserSession } from 'pay
 export type UserKey = `${string}:${string}`
 
 export type MfaUser = TypedUser & {
+  apiKey?: string | null
   email: string
   hash?: string | null
   sessions?: UserSession[]

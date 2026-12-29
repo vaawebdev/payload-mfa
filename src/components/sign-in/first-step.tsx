@@ -4,15 +4,16 @@ import { ErrorMessage } from '../shared/error-message.tsx'
 import { requestMfa } from '../shared/request-mfa.ts'
 import { useApiRoute } from '../shared/use-api-route.ts'
 import { useTask } from '../shared/use-task.ts'
-import { PasswordForm } from './password-form.tsx'
+import { PasswordForm, type Prefill } from './password-form.tsx'
 import { usePasskeySignIn } from './use-passkey-sign-in.ts'
 
 export type FirstStepProps = {
+  prefill?: Prefill
   onStep: (step: MfaStepOutput) => void
   onSignedIn: () => Promise<void>
 }
 
-export const FirstStep = ({ onStep, onSignedIn }: FirstStepProps) => {
+export const FirstStep = ({ prefill, onStep, onSignedIn }: FirstStepProps) => {
   const apiRoute = useApiRoute()
   const { isPending, error, run } = useTask()
   const { signInWithPasskey } = usePasskeySignIn({ isPending, run, onSignedIn })
@@ -21,6 +22,7 @@ export const FirstStep = ({ onStep, onSignedIn }: FirstStepProps) => {
     <div className="mfa-step">
       <h1>Sign in</h1>
       <PasswordForm
+        prefill={prefill}
         isPending={isPending}
         onSubmit={(body) =>
           run(async () => {
