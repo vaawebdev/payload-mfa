@@ -14,15 +14,15 @@ export const recoveryCodesReplace = createEndpoint({
   path: '/mfa/recovery-codes',
   run: async ({ req, options }) => {
     const { payload } = req
-    const { userId, email } = getSession(req)
-    const status = await getStatus(payload, userId)
+    const { userKey, email } = getSession(req)
+    const status = await getStatus(payload, userKey)
     if (!hasOwnMethod(status)) {
       throw new MfaError('method_unavailable', 'Add a passkey or an authenticator app first.')
     }
-    const recoveryCodes = await runWithLockedUser(req, userId, async () => {
+    const recoveryCodes = await runWithLockedUser(req, userKey, async () => {
       await requireConfirmation(req, options)
-      await cancelOpenSteps(req, userId)
-      return replaceRecoveryCodes(req, userId)
+      await cancelOpenSteps(req, userKey)
+      return replaceRecoveryCodes(req, userKey)
     })
     await sendNotice(payload, options, {
       email,

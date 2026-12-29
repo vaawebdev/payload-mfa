@@ -14,14 +14,14 @@ export const confirmVerify = createEndpoint({
   run: async ({ req, options, body }) => {
     const { payload } = req
     const session = getSession(req)
-    const { userId, email } = session
+    const { userKey, email } = session
     const challenge = await attemptChallenge(payload, {
       token: body.token,
       purpose: 'confirm',
-      userId,
+      userKey,
     })
-    await passStep(payload, options, { challenge, userId, email, answer: body })
-    const cookie = await runWithLockedUser(req, userId, async () => {
+    await passStep(payload, options, { challenge, userKey, email, answer: body })
+    const cookie = await runWithLockedUser(req, userKey, async () => {
       await finishChallenge(req, challenge)
       return rememberConfirmation(req, options, session)
     })

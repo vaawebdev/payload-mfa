@@ -15,7 +15,7 @@ export const isConfirmed = async (
   const account = await req.payload.db.findOne<MfaAccount>({
     collection: MFA_ACCOUNTS,
     where: {
-      userId: { equals: session.userId },
+      userKey: { equals: session.userKey },
       confirmationHash: { equals: hashConfirmation(req, session, token) },
       confirmedAt: {
         greater_than: new Date(Date.now() + forMs - CONFIRMATION_TTL_MS).toISOString(),

@@ -16,20 +16,20 @@ export const totpSetup = createEndpoint({
   path: '/mfa/totp/setup',
   run: async ({ req, options }) => {
     const { payload } = req
-    const { userId, email } = getSession(req)
-    const { totpSecret } = await getAccount(payload, userId)
+    const { userKey, email } = getSession(req)
+    const { totpSecret } = await getAccount(payload, userKey)
     if (totpSecret) {
       throw new MfaError('method_unavailable', 'Remove the current authenticator app first.')
     }
     const secret = new Secret({ size: TOTP_SECRET_BYTES }).base32
-    const token = await runWithLockedUser(req, userId, async () => {
+    const token = await runWithLockedUser(req, userKey, async () => {
       await requireConfirmation(req, options)
       await updateAccount(payload, {
         req,
-        userId,
+        userKey,
         data: { totpPendingSecret: encryptSecret(payload.secret, secret) },
       })
-      return createChallenge(req, { purpose: 'register', userId })
+      return createChallenge(req, { purpose: 'register', userKey })
     })
     const url = createTotp({ secret, issuer: options.name, label: email }).toString()
     return { token, secret, url }

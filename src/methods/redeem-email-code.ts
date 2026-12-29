@@ -1,22 +1,23 @@
 import type { Payload } from 'payload'
 import { hashCode } from '../crypto/hash-code.ts'
 import { updateAccount } from './update-account.ts'
+import type { UserKey } from '../types.ts'
 
 export const redeemEmailCode = async (
   payload: Payload,
-  userId: string,
+  userKey: UserKey,
   code: string,
   email: string,
 ): Promise<boolean> => {
   const codeHash = hashCode({
     payloadSecret: payload.secret,
     label: 'mfa:email-code',
-    userId,
+    userKey,
     email,
     code,
   })
   const redeemed = await updateAccount(payload, {
-    userId,
+    userKey,
     data: { emailCodeHash: null, emailCodeExpiresAt: null, emailCodeSentAt: null },
     onlyIf: {
       emailCodeHash: { equals: codeHash },

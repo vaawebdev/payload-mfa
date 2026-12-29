@@ -11,8 +11,8 @@ export const credentialRename = createEndpoint({
   readBody: readCredentialRename,
   run: async ({ req, body }) => {
     const { payload } = req
-    const { userId } = getSession(req)
-    const credentials = await getCredentials(payload, userId)
+    const { userKey } = getSession(req)
+    const credentials = await getCredentials(payload, userKey)
     const credential = credentials.find(({ id }) => String(id) === req.routeParams?.id)
     if (credential) {
       await payload.db.updateOne({
@@ -21,6 +21,6 @@ export const credentialRename = createEndpoint({
         data: { name: body.name },
       })
     }
-    return { status: await getStatus(payload, userId), recoveryCodes: null }
+    return { status: await getStatus(payload, userKey), recoveryCodes: null }
   },
 })

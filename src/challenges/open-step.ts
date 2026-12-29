@@ -1,5 +1,5 @@
 import type { PayloadRequest } from 'payload'
-import type { MfaOptions, MfaStepOutput, MfaUser } from '../types.ts'
+import type { MfaOptions, MfaStepOutput, MfaUser, UserKey } from '../types.ts'
 import { getCredentials } from '../methods/get-credentials.ts'
 import { getPasskeyOptions } from '../methods/get-passkey-options.ts'
 import { getStatus } from '../methods/get-status.ts'
@@ -10,7 +10,7 @@ import { createChallenge } from './create-challenge.ts'
 
 export type OpenStepInput = {
   purpose: 'sign_in' | 'confirm'
-  userId: string
+  userKey: UserKey
   email: string
   checkUser?: (user: MfaUser) => void
 }
@@ -18,20 +18,20 @@ export type OpenStepInput = {
 export const openStep = async (
   req: PayloadRequest,
   options: MfaOptions,
-  { purpose, userId, email, checkUser }: OpenStepInput,
+  { purpose, userKey, email, checkUser }: OpenStepInput,
 ): Promise<MfaStepOutput> => {
   const { payload } = req
-  const methods = listMethods(await getStatus(payload, userId))
+  const methods = listMethods(await getStatus(payload, userKey))
   const passkeyOptions = methods.includes('passkey')
-    ? await getPasskeyOptions(options, await getCredentials(payload, userId))
+    ? await getPasskeyOptions(options, await getCredentials(payload, userKey))
     : null
   const webauthnChallenge = passkeyOptions?.challenge
-  const token = await runWithLockedUser(req, userId, async (user) => {
+  const token = await runWithLockedUser(req, userKey, async (user) => {
     checkUser?.(user)
-    return createChallenge(req, { purpose, userId, webauthnChallenge })
+    return createChallenge(req, { purpose, userKey, webauthnChallenge })
   })
   const resendInSeconds = methods.includes('email')
-    ? await sendEmailCode(payload, options, { userId, email })
+    ? await sendEmailCode(payload, options, { userKey, email })
     : null
   return { token, methods, passkeyOptions, resendInSeconds }
 }

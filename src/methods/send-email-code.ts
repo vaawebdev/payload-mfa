@@ -3,13 +3,13 @@ import type { Payload } from 'payload'
 import { hashCode } from '../crypto/hash-code.ts'
 import { EMAIL_CODE_COOLDOWN_MS, EMAIL_CODE_MINUTES, MINUTE_MS } from '../constants.ts'
 import { MfaError } from '../mfa-error.ts'
-import type { MfaOptions } from '../types.ts'
+import type { MfaOptions, UserKey } from '../types.ts'
 import { getAccount } from './get-account.ts'
 import { logEmailFailure } from './log-email-failure.ts'
 import { updateAccount } from './update-account.ts'
 
 export type SendEmailCodeInput = {
-  userId: string
+  userKey: UserKey
   email: string
 }
 
@@ -19,20 +19,20 @@ const getSecondsLeft = (sentAt: string) =>
 export const sendEmailCode = async (
   payload: Payload,
   options: MfaOptions,
-  { userId, email }: SendEmailCodeInput,
+  { userKey, email }: SendEmailCodeInput,
 ): Promise<number> => {
-  const account = await getAccount(payload, userId)
+  const account = await getAccount(payload, userKey)
   const code = String(randomInt(1_000_000)).padStart(6, '0')
   const sentAt = new Date()
   const emailCodeHash = hashCode({
     payloadSecret: payload.secret,
     label: 'mfa:email-code',
-    userId,
+    userKey,
     email,
     code,
   })
   const claimed = await updateAccount(payload, {
-    userId,
+    userKey,
     data: {
       emailCodeHash,
       emailCodeExpiresAt: new Date(sentAt.getTime() + EMAIL_CODE_MINUTES * MINUTE_MS).toISOString(),
@@ -57,7 +57,7 @@ export const sendEmailCode = async (
   } catch (error) {
     logEmailFailure(payload, error, 'Failed to send a security code')
     await updateAccount(payload, {
-      userId,
+      userKey,
       data: { emailCodeHash: null, emailCodeSentAt: null },
       onlyIf: { emailCodeHash: { equals: emailCodeHash } },
     })

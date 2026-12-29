@@ -5,7 +5,7 @@ import type { MfaChallenge } from '../types.ts'
 
 export type CreateChallengeInput = Pick<
   MfaChallenge,
-  'purpose' | 'userId' | 'webauthnChallenge' | 'credentialKind'
+  'purpose' | 'userKey' | 'webauthnChallenge' | 'credentialKind'
 >
 
 export const createChallenge = async (
@@ -14,10 +14,10 @@ export const createChallenge = async (
 ): Promise<string> => {
   const now = Date.now()
   const token = randomBytes(32).toString('base64url')
-  const owner = input.userId ? { equals: input.userId } : { exists: false }
+  const owner = input.userKey ? { equals: input.userKey } : { exists: false }
   await req.payload.db.deleteMany({
     collection: MFA_CHALLENGES,
-    where: { userId: owner, expiresAt: { less_than: new Date(now).toISOString() } },
+    where: { userKey: owner, expiresAt: { less_than: new Date(now).toISOString() } },
     req,
   })
   await req.payload.db.create({

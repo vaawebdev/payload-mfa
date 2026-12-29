@@ -14,16 +14,16 @@ export const emailCode = createEndpoint({
   readBody: readTokenOnly,
   run: async ({ req: { payload }, options, body }) => {
     const challenge = await findChallenge(payload, body.token)
-    const { userId, purpose } = challenge
+    const { userKey, purpose } = challenge
     if (
-      !userId ||
+      !userKey ||
       purpose === 'register' ||
-      !listMethods(await getStatus(payload, userId)).includes('email')
+      !listMethods(await getStatus(payload, userKey)).includes('email')
     ) {
       throw new MfaError('method_unavailable', 'Use another way to verify.')
     }
-    const { email } = await findVerifiedUser(payload, userId)
-    const resendInSeconds = await sendEmailCode(payload, options, { userId, email })
+    const { email } = await findVerifiedUser(payload, userKey)
+    const resendInSeconds = await sendEmailCode(payload, options, { userKey, email })
     await extendChallenge(payload, challenge)
     return { resendInSeconds }
   },

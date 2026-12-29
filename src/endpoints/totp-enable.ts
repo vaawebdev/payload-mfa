@@ -20,36 +20,36 @@ export const totpEnable = createEndpoint({
   readBody: readTotpEnable,
   run: async ({ req, options, body }) => {
     const { payload } = req
-    const { userId, email } = getSession(req)
+    const { userKey, email } = getSession(req)
     const challenge = await attemptChallenge(payload, {
       token: body.token,
       purpose: 'register',
-      userId,
+      userKey,
     })
-    const { totpPendingSecret } = await getAccount(payload, userId)
+    const { totpPendingSecret } = await getAccount(payload, userKey)
     if (!totpPendingSecret) throw challengeExpired()
     const step = findTotpStep(payload, { encryptedSecret: totpPendingSecret, code: body.code })
     if (step === null) {
       throw new MfaError('invalid_code', 'That code is not right. Check it and try again.')
     }
 
-    const recoveryCodes = await runWithLockedUser(req, userId, async () => {
+    const recoveryCodes = await runWithLockedUser(req, userKey, async () => {
       await finishChallenge(req, challenge)
       const enabled = await updateAccount(payload, {
         req,
-        userId,
+        userKey,
         data: { totpSecret: totpPendingSecret, totpPendingSecret: null, totpLastStep: step },
         onlyIf: { totpPendingSecret: { equals: totpPendingSecret } },
       })
       if (!enabled) throw challengeExpired()
-      await cancelOpenSteps(req, userId)
-      return ensureRecoveryCodes(req, userId)
+      await cancelOpenSteps(req, userKey)
+      return ensureRecoveryCodes(req, userKey)
     })
     await sendNotice(payload, options, {
       email,
       title: 'Authenticator app added',
       message: 'Codes from your authenticator app can now be used to sign in to your account.',
     })
-    return { status: await getStatus(payload, userId), recoveryCodes }
+    return { status: await getStatus(payload, userKey), recoveryCodes }
   },
 })

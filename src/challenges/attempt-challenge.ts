@@ -1,24 +1,24 @@
 import type { Payload } from 'payload'
 import { CHALLENGE_MAX_ATTEMPTS, MFA_CHALLENGES } from '../constants.ts'
 import { challengeExpired } from './challenge-expired.ts'
-import type { MfaChallenge, MfaChallengePurpose } from '../types.ts'
+import type { MfaChallenge, MfaChallengePurpose, UserKey } from '../types.ts'
 
 export type ChallengeRef = {
   token: string
   purpose: MfaChallengePurpose
-  userId?: string
+  userKey?: UserKey
 }
 
 export const attemptChallenge = async (
   payload: Payload,
-  { token, purpose, userId }: ChallengeRef,
+  { token, purpose, userKey }: ChallengeRef,
 ): Promise<MfaChallenge> => {
   const challenge = (await payload.db.updateOne({
     collection: MFA_CHALLENGES,
     where: {
       token: { equals: token },
       purpose: { equals: purpose },
-      ...(userId && { userId: { equals: userId } }),
+      ...(userKey && { userKey: { equals: userKey } }),
       used: { equals: false },
       attempts: { less_than: CHALLENGE_MAX_ATTEMPTS },
       expiresAt: { greater_than: new Date().toISOString() },

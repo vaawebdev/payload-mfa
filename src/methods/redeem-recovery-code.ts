@@ -1,22 +1,23 @@
 import type { Payload } from 'payload'
 import { hashCode } from '../crypto/hash-code.ts'
 import { MFA_RECOVERY_CODES } from '../constants.ts'
+import type { UserKey } from '../types.ts'
 
 export const redeemRecoveryCode = async (
   payload: Payload,
-  userId: string,
+  userKey: UserKey,
   code: string,
 ): Promise<boolean> => {
   const codeHash = hashCode({
     payloadSecret: payload.secret,
     label: 'mfa:recovery-code',
-    userId,
+    userKey,
     code,
   })
   const redeemed = await payload.db.updateOne({
     collection: MFA_RECOVERY_CODES,
     where: {
-      userId: { equals: userId },
+      userKey: { equals: userKey },
       codeHash: { equals: codeHash },
       used: { equals: false },
     },

@@ -7,6 +7,7 @@ import {
   RECOVERY_CODE_COUNT,
   RECOVERY_CODE_LENGTH,
 } from '../constants.ts'
+import type { UserKey } from '../types.ts'
 
 const generateCode = (): string => {
   const letters = Array.from(
@@ -19,25 +20,25 @@ const generateCode = (): string => {
 
 export const replaceRecoveryCodes = async (
   req: PayloadRequest,
-  userId: string,
+  userKey: UserKey,
 ): Promise<string[]> => {
   const { payload } = req
   const codes = Array.from({ length: RECOVERY_CODE_COUNT }, generateCode)
   await payload.db.deleteMany({
     collection: MFA_RECOVERY_CODES,
-    where: { userId: { equals: userId } },
+    where: { userKey: { equals: userKey } },
     req,
   })
   for (const code of codes) {
     const codeHash = hashCode({
       payloadSecret: payload.secret,
       label: 'mfa:recovery-code',
-      userId,
+      userKey,
       code,
     })
     await payload.db.create({
       collection: MFA_RECOVERY_CODES,
-      data: { userId, codeHash, used: false },
+      data: { userKey, codeHash, used: false },
       req,
     })
   }

@@ -164,3 +164,17 @@ test('leaves the sign-in of other collections alone', async () => {
   expect((await cms.call('/mfa/login', { body })).cookie).toBeUndefined()
   expect((await cms.call('/mfa/confirm', { cookie })).status).toBe(401)
 })
+
+test('keeps the lists of a user when they reset their password', async () => {
+  const person = await createPerson(cms, { links: [{ url: 'https://example.test' }] })
+  const token = await cms.payload.forgotPassword({
+    collection: 'admins',
+    data: { email: person.email },
+    disableEmail: true,
+  })
+  const body = { token, password: 'second-password' }
+  expect((await cms.call('/admins/reset-password', { body })).status).toBe(200)
+
+  const user = await cms.payload.findByID({ collection: 'admins', id: person.id })
+  expect(user).toMatchObject({ links: [{ url: 'https://example.test' }] })
+})

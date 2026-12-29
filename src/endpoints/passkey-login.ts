@@ -42,7 +42,7 @@ export const passkeyLogin = createEndpoint({
     if (!isValid) throw passkeyFailed()
 
     return openSession(req, options, {
-      userId: credential.userId,
+      userKey: credential.userKey,
       passedSecondStep: true,
       checkUser: async () => {
         if (!(await findCredential())) throw passkeyFailed()

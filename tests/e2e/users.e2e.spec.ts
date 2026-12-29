@@ -14,6 +14,7 @@ import {
   getSignedInEmail,
   signIn,
   signInWithPasskey,
+  startSignIn,
   type Person,
 } from '../helpers/people'
 
@@ -46,7 +47,7 @@ const reset = async ({ id }: Person) => {
 }
 
 const countRows = async () => {
-  const where = { userId: { equals: String(person.id) } }
+  const where = { userKey: { equals: `admins:${person.id}` } }
   const counts = await Promise.all(
     PRIVATE_COLLECTIONS.map((collection) => cms.payload.count({ collection, where })),
   )
@@ -72,6 +73,24 @@ test('resets a user who is not verified', async () => {
 
   await cms.payload.update({ collection: 'admins', id: person.id, data: { _verified: true } })
   expect((await signInWithPasskey(cms, device)).reply.cookie).toBeUndefined()
+})
+
+test('lets a user in after a reset when wrong passwords locked them out', async () => {
+  const lockUntil = new Date(Date.now() + 60_000).toISOString()
+  const data = { lockUntil, loginAttempts: 5 }
+  await cms.payload.db.updateOne({ collection: 'admins', id: person.id, data })
+  expect((await reset(person)).status).toBe(200)
+  expect(await getSignedInEmail(cms, await signIn(cms, person))).toBe(person.email)
+})
+
+test('ignores the methods of a user of another collection with the same ID', async () => {
+  const methods = { collection: MFA_CREDENTIALS, where: { kind: { equals: 'passkey' } } } as const
+  const { docs } = await cms.payload.db.find({ ...methods, pagination: false, sort: '-createdAt' })
+  const data = { userKey: `customers:${person.id}` }
+  await cms.payload.db.updateOne({ collection: MFA_CREDENTIALS, id: docs[0]!.id, data })
+
+  expect((await signInWithPasskey(cms, device)).reply.cookie).toBeUndefined()
+  expect((await startSignIn(cms, person)).methods).toEqual(['email'])
 })
 
 test('refuses a reset of yourself or without permission', async () => {

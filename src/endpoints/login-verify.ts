@@ -1,4 +1,5 @@
 import { attemptChallenge } from '../challenges/attempt-challenge.ts'
+import { challengeExpired } from '../challenges/challenge-expired.ts'
 import { finishChallenge } from '../challenges/finish-challenge.ts'
 import { passStep } from '../challenges/pass-step.ts'
 import { assertNotLocked } from '../sessions/assert-not-locked.ts'
@@ -14,14 +15,16 @@ export const loginVerify = createEndpoint({
   run: async ({ req, options, body }) => {
     const { payload } = req
     const challenge = await attemptChallenge(payload, { token: body.token, purpose: 'sign_in' })
-    const userId = String(challenge.userId)
-    const { email } = await findVerifiedUser(payload, userId)
-    await passStep(payload, options, { challenge, userId, email, answer: body })
+    const { userKey } = challenge
+    if (!userKey) throw challengeExpired()
+    const user = await findVerifiedUser(payload, userKey)
+    assertNotLocked(user)
+    await passStep(payload, options, { challenge, userKey, email: user.email, answer: body })
     return openSession(req, options, {
-      userId,
+      userKey,
       passedSecondStep: true,
-      checkUser: async (user) => {
-        assertNotLocked(user)
+      checkUser: async (lockedUser) => {
+        assertNotLocked(lockedUser)
         await finishChallenge(req, challenge)
       },
     })

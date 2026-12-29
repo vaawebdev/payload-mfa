@@ -1,17 +1,18 @@
 import { createHmac } from 'node:crypto'
 import { deriveKey } from './derive-key.ts'
+import type { UserKey } from '../types.ts'
 
 export type HashCodeInput = {
   payloadSecret: string
   label: 'mfa:confirmation' | 'mfa:email-code' | 'mfa:recovery-code'
-  userId: string
+  userKey: UserKey
   email?: string
   code: string
 }
 
-export const hashCode = ({ payloadSecret, label, userId, email, code }: HashCodeInput): string =>
+export const hashCode = ({ payloadSecret, label, userKey, email, code }: HashCodeInput): string =>
   createHmac('sha256', deriveKey(payloadSecret, label))
     .update(
-      [userId, code.toLowerCase().replace(/[^a-z0-9]/g, ''), ...(email ? [email] : [])].join(':'),
+      [userKey, code.toLowerCase().replace(/[^a-z0-9]/g, ''), ...(email ? [email] : [])].join(':'),
     )
     .digest('base64url')

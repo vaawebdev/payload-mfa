@@ -1,6 +1,6 @@
 import type { Payload } from 'payload'
 import { MAX_FAILURES } from '../constants.ts'
-import type { MfaMethod, MfaOptions } from '../types.ts'
+import type { MfaMethod, MfaOptions, UserKey } from '../types.ts'
 import { countCodeAttempt } from './count-code-attempt.ts'
 import { lockCodes } from './lock-codes.ts'
 import { redeemEmailCode } from './redeem-email-code.ts'
@@ -9,7 +9,7 @@ import { redeemTotpCode } from './redeem-totp-code.ts'
 import { updateAccount } from './update-account.ts'
 
 export type VerifyCodeInput = {
-  userId: string
+  userKey: UserKey
   email: string
   method: Exclude<MfaMethod, 'passkey'>
   code: string
@@ -24,13 +24,13 @@ const redeemers = {
 export const verifyCode = async (
   payload: Payload,
   options: MfaOptions,
-  { userId, email, method, code }: VerifyCodeInput,
+  { userKey, email, method, code }: VerifyCodeInput,
 ): Promise<boolean> => {
-  const { failures } = await countCodeAttempt(payload, userId)
-  if (await redeemers[method](payload, userId, code, email)) {
-    await updateAccount(payload, { userId, data: { failures: 0, lockedUntil: null } })
+  const { failures } = await countCodeAttempt(payload, userKey)
+  if (await redeemers[method](payload, userKey, code, email)) {
+    await updateAccount(payload, { userKey, data: { failures: 0, lockedUntil: null } })
     return true
   }
-  if (failures >= MAX_FAILURES) await lockCodes(payload, options, { userId, email })
+  if (failures >= MAX_FAILURES) await lockCodes(payload, options, { userKey, email })
   return false
 }

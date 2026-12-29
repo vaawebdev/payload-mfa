@@ -1,6 +1,8 @@
 import type { PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/browser'
 import type { CollectionSlug, PayloadRequest, TypedUser, UserSession } from 'payload'
 
+export type UserKey = `${string}:${string}`
+
 export type MfaUser = TypedUser & {
   email: string
   hash?: string | null
@@ -52,7 +54,7 @@ export type MfaChallenge = {
   id: string
   token: string
   purpose: MfaChallengePurpose
-  userId?: string | null
+  userKey?: UserKey | null
   webauthnChallenge?: string | null
   credentialKind?: MfaCredentialKind | null
   attempts: number
@@ -62,7 +64,7 @@ export type MfaChallenge = {
 
 export type MfaCredential = {
   id: string
-  userId: string
+  userKey: UserKey
   kind: MfaCredentialKind
   name: string
   credentialId: string
@@ -75,7 +77,7 @@ export type MfaCredential = {
 
 export type MfaAccount = {
   id: string
-  userId: string
+  userKey: UserKey
   totpSecret?: string | null
   totpPendingSecret?: string | null
   totpLastStep: number

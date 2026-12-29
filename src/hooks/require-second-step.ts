@@ -5,6 +5,8 @@ import {
   SECOND_STEP_PASSED_CONTEXT,
   SIGNING_IN_CONTEXT,
 } from '../constants.ts'
+import { findUser } from '../sessions/find-user.ts'
+import { toUserKey } from '../sessions/user-key.ts'
 import { SecondStepRequired } from '../sessions/second-step-required.ts'
 
 export const requireSecondStep: CollectionBeforeLoginHook = async ({ collection, req, user }) => {
@@ -19,12 +21,14 @@ export const requireSecondStep: CollectionBeforeLoginHook = async ({ collection,
     throw new SecondStepRequired({ id: user.id, email: user.email, hash: user.hash })
   }
 
-  await cancelPendingSteps(req, String(user.id))
+  const userKey = toUserKey(req.payload, user.id)
+  await cancelPendingSteps(req, userKey)
+  const saved = await findUser(req.payload, userKey, req)
   const sessions = (user.sessions ?? []).slice(0, -1)
   await req.payload.db.updateOne({
     collection: collection.slug,
     id: user.id,
-    data: { sessions },
+    data: { ...saved, sessions },
     req,
     returning: false,
   })

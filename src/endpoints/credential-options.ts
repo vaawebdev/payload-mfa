@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { generateRegistrationOptions, type AuthenticatorTransport } from '@simplewebauthn/server'
 import { createChallenge } from '../challenges/create-challenge.ts'
 import { assertCanAddCredential } from '../methods/assert-can-add-credential.ts'
@@ -23,13 +24,13 @@ export const credentialOptions = createEndpoint({
   readBody: readCredentialKind,
   run: async ({ req, options, body: { kind } }) => {
     const { payload } = req
-    const { userId, email } = getSession(req)
-    const credentials = await getCredentials(payload, userId)
+    const { userKey, email } = getSession(req)
+    const credentials = await getCredentials(payload, userKey)
     assertCanAddCredential(credentials)
     const registrationOptions = await generateRegistrationOptions({
       rpName: options.name,
       rpID: new URL(options.serverURL).hostname,
-      userID: new TextEncoder().encode(userId),
+      userID: new Uint8Array(createHash('sha256').update(userKey).digest()),
       userName: email,
       userDisplayName: email,
       attestationType: 'none',
@@ -39,11 +40,11 @@ export const credentialOptions = createEndpoint({
         transports: transports as AuthenticatorTransport[],
       })),
     })
-    const token = await runWithLockedUser(req, userId, async () => {
+    const token = await runWithLockedUser(req, userKey, async () => {
       await requireConfirmation(req, options)
       return createChallenge(req, {
         purpose: 'register',
-        userId,
+        userKey,
         credentialKind: kind,
         webauthnChallenge: registrationOptions.challenge,
       })

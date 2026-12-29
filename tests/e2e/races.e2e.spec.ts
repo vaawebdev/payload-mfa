@@ -9,6 +9,8 @@ import {
   MFA_RECOVERY_CODES,
 } from '../../src/constants'
 import { createAuthenticator } from '../helpers/authenticator'
+import { extendChallenge } from '../../src/challenges/extend-challenge'
+import { findChallenge } from '../../src/challenges/find-challenge'
 import { countCodeAttempt } from '../../src/methods/count-code-attempt'
 import { startCms, type Cms } from '../helpers/cms'
 import {
@@ -91,7 +93,7 @@ test('adds no passkey when its recovery codes cannot be saved', async () => {
   expect((await save()).status).toBe(500)
   failing.mockRestore()
 
-  const where = { userId: { equals: String(person.id) } }
+  const where = { userKey: { equals: `admins:${person.id}` } }
   expect((await db.count({ collection: MFA_CREDENTIALS, where })).totalDocs).toBe(0)
   expect((await save()).data.recoveryCodes).toHaveLength(10)
 })
@@ -113,7 +115,7 @@ test.skipIf(isSqlite)('lets another person sign in while expired steps are remov
   const first = await createPerson(cms)
   const second = await createPerson(cms)
   const expiresAt = new Date(0).toISOString()
-  for (const userId of [String(first.id), String(second.id), undefined]) {
+  for (const userKey of [`admins:${first.id}`, `admins:${second.id}`, undefined]) {
     await cms.payload.db.create({
       collection: MFA_CHALLENGES,
       data: {
@@ -121,7 +123,7 @@ test.skipIf(isSqlite)('lets another person sign in while expired steps are remov
         token: randomUUID(),
         attempts: 0,
         used: false,
-        userId,
+        userKey,
         expiresAt,
       },
     })
@@ -148,7 +150,7 @@ test.skipIf(isSqlite)('signs in with the right code while a wrong one is counted
   vi.spyOn(db, 'updateOne').mockImplementation(async (args) => {
     const result = await updateOne(args)
     if (!attempt && args.collection === MFA_CHALLENGES && args.req?.transactionID) {
-      attempt = countCodeAttempt(cms.payload, String(person.id))
+      attempt = countCodeAttempt(cms.payload, `admins:${person.id}`)
       await wait(300)
     }
     return result
@@ -213,7 +215,7 @@ test('refuses a passkey that its owner removes during the sign-in', async () => 
   const body = { token, method: 'passkey', credential: device.answer(passkeyOptions!) }
   const reply = await cms.call('/mfa/login/verify', { body })
   expect(reply.cookie).toBeUndefined()
-  const where = { userId: { equals: String(person.id) } }
+  const where = { userKey: { equals: `admins:${person.id}` } }
   const { totalDocs } = await cms.payload.db.count({ collection: MFA_CREDENTIALS, where })
   expect(totalDocs).toBe(0)
 })
@@ -229,14 +231,18 @@ test('refuses an old recovery code when the codes are replaced during the sign-i
   expect(reply.cookie).toBeUndefined()
 })
 
-test('refuses the second step when wrong passwords lock the account meanwhile', async () => {
+test('keeps a recovery code when wrong passwords lock the account meanwhile', async () => {
   const person = await createPerson(cms)
+  const { recoveryCodes } = await addPasskey(cms, person, await signIn(cms, person))
   const { token } = await startSignIn(cms, person)
-  const lockUntil = new Date(Date.now() + 60_000).toISOString()
-  await cms.payload.db.updateOne({ collection: 'admins', id: person.id, data: { lockUntil } })
+  const setLock = (lockUntil: string | null) =>
+    cms.payload.db.updateOne({ collection: 'admins', id: person.id, data: { lockUntil } })
+  await setLock(new Date(Date.now() + 60_000).toISOString())
 
-  const body = { token, method: 'email', code: getEmailedCode(cms, person.email) }
+  const body = { token, method: 'recovery', code: recoveryCodes[0]! }
   expect((await cms.call('/mfa/login/verify', { body })).status).toBe(401)
+  await setLock(null)
+  expect((await cms.call('/mfa/login/verify', { body })).status).toBe(200)
 })
 
 test('ends an unfinished sign-in with an emailed code when a passkey is added', async () => {
@@ -247,4 +253,24 @@ test('ends an unfinished sign-in with an emailed code when a passkey is added', 
 
   const body = { token, method: 'email', code: getEmailedCode(cms, person.email) }
   expect((await cms.call('/mfa/login/verify', { body })).code).toBe('challenge_expired')
+})
+
+test.skipIf(isSqlite)('signs in while another request extends the same step', async () => {
+  const person = await createPerson(cms)
+  const { token } = await startSignIn(cms, person)
+  const { db } = cms.payload
+  const findOne = db.findOne.bind(db)
+  let isExtended = false
+  vi.spyOn(db, 'findOne').mockImplementation((async (args: Parameters<typeof findOne>[0]) => {
+    const result = await findOne(args)
+    if (!isExtended && args.collection === 'admins' && args.req?.transactionID) {
+      isExtended = true
+      await extendChallenge(cms.payload, await findChallenge(cms.payload, token!))
+    }
+    return result
+  }) as never)
+
+  const body = { token, method: 'email', code: getEmailedCode(cms, person.email) }
+  expect((await cms.call('/mfa/login/verify', { body })).status).toBe(200)
+  expect(isExtended).toBe(true)
 })

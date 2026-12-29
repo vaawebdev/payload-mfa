@@ -1,20 +1,20 @@
 import type { Payload, PayloadRequest } from 'payload'
 import { MFA_RECOVERY_CODES } from '../constants.ts'
-import type { MfaStatus } from '../types.ts'
+import type { MfaStatus, UserKey } from '../types.ts'
 import { getAccount } from './get-account.ts'
 import { getCredentials } from './get-credentials.ts'
 
 export const getStatus = async (
   payload: Payload,
-  userId: string,
+  userKey: UserKey,
   req?: PayloadRequest,
 ): Promise<MfaStatus> => {
   const [account, credentials, recoveryCodes] = await Promise.all([
-    getAccount(payload, userId, req),
-    getCredentials(payload, userId, req),
+    getAccount(payload, userKey, req),
+    getCredentials(payload, userKey, req),
     payload.db.count({
       collection: MFA_RECOVERY_CODES,
-      where: { userId: { equals: userId }, used: { equals: false } },
+      where: { userKey: { equals: userKey }, used: { equals: false } },
       req,
     }),
   ])

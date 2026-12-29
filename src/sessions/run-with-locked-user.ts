@@ -1,40 +1,39 @@
 import { commitTransaction, initTransaction, killTransaction, type PayloadRequest } from 'payload'
-import type { MfaUser } from '../types.ts'
+import type { MfaUser, UserKey } from '../types.ts'
 import { findVerifiedUser } from './find-user.ts'
 import { lockAccount } from './lock-account.ts'
 import { lockUser } from './lock-user.ts'
+import { readUserId } from './user-key.ts'
 import { retryOnConflict } from './retry-on-conflict.ts'
 
-const lockRows = async (req: PayloadRequest, userId: string): Promise<void> => {
-  await lockUser(req, { id: { equals: userId } })
-  await lockAccount(req, userId)
-}
-
-const beginWithLockedRows = async (req: PayloadRequest, userId: string): Promise<void> => {
-  try {
-    await initTransaction(req)
-    await lockRows(req, userId)
-  } catch (error) {
-    await killTransaction(req)
-    throw error
-  }
+const lockRows = async (req: PayloadRequest, userKey: UserKey): Promise<void> => {
+  await lockUser(req, { id: { equals: readUserId(req.payload, userKey) } })
+  await lockAccount(req, userKey)
 }
 
 export const runWithLockedUser = async <Output>(
   req: PayloadRequest,
-  userId: string,
+  userKey: UserKey,
   task: (user: MfaUser) => Promise<Output>,
   find = findVerifiedUser,
 ): Promise<Output> => {
-  const isOwner = !req.transactionID
-  if (isOwner) await retryOnConflict(() => beginWithLockedRows(req, userId))
-  else await lockRows(req, userId)
-  try {
-    const output = await task(await find(req.payload, userId, req))
-    if (isOwner) await commitTransaction(req)
-    return output
-  } catch (error) {
-    if (isOwner) await killTransaction(req)
-    throw error
+  const runLocked = async () => {
+    await lockRows(req, userKey)
+    return task(await find(req.payload, userKey, req))
   }
+  if (req.transactionID) return runLocked()
+
+  const { user } = req
+  return retryOnConflict(async () => {
+    req.user = user
+    try {
+      await initTransaction(req)
+      const output = await runLocked()
+      await commitTransaction(req)
+      return output
+    } catch (error) {
+      await killTransaction(req)
+      throw error
+    }
+  })
 }

@@ -2,7 +2,7 @@ import { MFA_CREDENTIALS } from '../constants.ts'
 import { privateCollection } from './private-collection.ts'
 
 export const MfaCredentials = privateCollection(MFA_CREDENTIALS, [
-  { name: 'userId', type: 'text', required: true, index: true },
+  { name: 'userKey', type: 'text', required: true, index: true },
   { name: 'kind', type: 'select', required: true, options: ['passkey', 'security_key'] },
   { name: 'name', type: 'text', required: true },
   { name: 'credentialId', type: 'text', required: true, unique: true },

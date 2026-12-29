@@ -96,6 +96,7 @@ export const startCms = async (options: Partial<MfaPluginConfig> = {}): Promise<
         auth: { useAPIKey: true, verify: true, forgotPassword: { minRequestInterval: 0 } },
         fields: [
           { name: 'blocked', type: 'checkbox' },
+          { name: 'links', type: 'array', fields: [{ name: 'url', type: 'text' }] },
           { name: 'isTracked', type: 'checkbox' },
           { name: 'lastSignIn', type: 'date' },
           { name: 'signInCount', type: 'number', defaultValue: 0 },

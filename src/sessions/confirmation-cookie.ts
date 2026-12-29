@@ -27,12 +27,12 @@ export const createConfirmationCookie = (
 
 export const hashConfirmation = (
   { payload }: PayloadRequest,
-  { userId, sessionId }: Pick<MfaSession, 'userId' | 'sessionId'>,
+  { userKey, sessionId }: Pick<MfaSession, 'userKey' | 'sessionId'>,
   token: string,
 ): string =>
   hashCode({
     payloadSecret: payload.secret,
     label: 'mfa:confirmation',
-    userId,
+    userKey,
     code: `${sessionId}:${token}`,
   })

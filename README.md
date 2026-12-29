@@ -37,11 +37,11 @@ export default buildConfig({
 
 You need Payload 3.90.2 or newer, any Next 15 or 16 and React 19 version that your Payload supports, and a database with transactions:
 
-| Adapter                                    | What to set                                                                              |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| `@payloadcms/db-postgres`, Vercel Postgres | Nothing, as long as `transactionOptions` is not `false`.                                 |
-| `@payloadcms/db-sqlite`                    | `transactionOptions: {}`. Writes at the same moment can fail, so use it for small sites. |
-| `@payloadcms/db-mongodb`                   | A replica set, named in the URL with `replicaSet`.                                       |
+| Adapter                                    | What to set                                                                                                        |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `@payloadcms/db-postgres`, Vercel Postgres | Nothing, as long as `transactionOptions` is not `false`.                                                           |
+| `@payloadcms/db-sqlite`                    | `transactionOptions: {}`. Writes at the same moment can fail, so use it for small sites.                           |
+| `@payloadcms/db-mongodb`                   | A replica set, named in the URL with `replicaSet`. Your hooks for a sign-in can run again when two requests clash. |
 
 On SQLite, also set `auth.forgotPassword.minRequestInterval: 0` on the users collection. With transactions on, Payload cannot send reset emails there without it.
 
@@ -82,6 +82,7 @@ People who are signed in stay signed in, so each step applies from their next si
 - The users collection needs email sign-in, `useSessions` and `maxLoginAttempts`. It and the `confirmCollections` cannot use `trash`, `versions` or `folders`, and bulk edit, bulk upload and "Copy to locale" are off for them. The `confirmCollections` cannot use `orderable` either.
 - `payload.login()` and the built-in login endpoint never return a session. Sign in through the admin page.
 - API keys and your own `auth.strategies`, such as SSO, skip the second step. People signed in that way cannot create or delete users, change how they sign in, or change the `confirmCollections`.
+- Uploading files or dragging rows of a protected collection from another page, through an upload or `join` field, cannot open the confirmation. It works for 10 minutes after a confirmation elsewhere.
 - `afterOperation` hooks of the users collection do not run for sign-ins. Use `afterLogin`, which does.
 - A custom Save button in a protected collection needs the ID `action-save`. Without it, saving fails when a confirmation is needed.
 - The plugin replaces the login view. Your `beforeLogin` and `afterLogin` components still show.

@@ -2,6 +2,7 @@ import type { CollectionBeforeChangeHook } from 'payload'
 import { cancelPendingSteps } from '../challenges/cancel-pending-steps.ts'
 import { SIGN_IN_FIELDS } from '../constants.ts'
 import { lockUser } from '../sessions/lock-user.ts'
+import { toUserKey } from '../sessions/user-key.ts'
 import { requireConfirmation } from '../sessions/require-confirmation.ts'
 import type { MfaOptions } from '../types.ts'
 
@@ -15,8 +16,9 @@ export const protectSignInDetails =
     const hasNewApiKey = data.apiKey !== undefined
     if (!hasNewApiKey && !SIGN_IN_FIELDS.some(isChanged)) return data
 
-    await lockUser(req, { id: { equals: originalDoc?.id } })
+    const { id } = originalDoc
+    await lockUser(req, { id: { equals: id } })
     if (req.user) await requireConfirmation(req, options)
-    await cancelPendingSteps(req, String(originalDoc?.id))
+    await cancelPendingSteps(req, toUserKey(req.payload, id))
     return { ...data, resetPasswordToken: null, resetPasswordExpiration: null }
   }

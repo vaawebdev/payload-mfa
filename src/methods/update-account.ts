@@ -1,9 +1,9 @@
 import type { Payload, PayloadRequest, Where } from 'payload'
 import { MFA_ACCOUNTS } from '../constants.ts'
-import type { MfaAccount } from '../types.ts'
+import type { MfaAccount, UserKey } from '../types.ts'
 
 export type UpdateAccountInput = {
-  userId: string
+  userKey: UserKey
   data: Record<string, unknown>
   onlyIf?: Where
   req?: PayloadRequest
@@ -11,9 +11,9 @@ export type UpdateAccountInput = {
 
 export const updateAccount = async (
   payload: Payload,
-  { userId, data, onlyIf, req }: UpdateAccountInput,
+  { userKey, data, onlyIf, req }: UpdateAccountInput,
 ): Promise<MfaAccount | null> => {
-  const ofUser: Where = { userId: { equals: userId } }
+  const ofUser: Where = { userKey: { equals: userKey } }
   const account = await payload.db.updateOne({
     collection: MFA_ACCOUNTS,
     where: onlyIf ? { and: [ofUser, onlyIf] } : ofUser,

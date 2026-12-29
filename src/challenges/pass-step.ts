@@ -1,7 +1,7 @@
 import type { AuthenticationResponseJSON } from '@simplewebauthn/server'
 import type { Payload } from 'payload'
 import { MfaError } from '../mfa-error.ts'
-import type { MfaChallenge, MfaMethod, MfaOptions } from '../types.ts'
+import type { MfaChallenge, MfaMethod, MfaOptions, UserKey } from '../types.ts'
 import { getCredentials } from '../methods/get-credentials.ts'
 import { getStatus } from '../methods/get-status.ts'
 import { listMethods } from '../methods/list-methods.ts'
@@ -14,7 +14,7 @@ export type StepAnswer =
 
 export type PassStepInput = {
   challenge: MfaChallenge
-  userId: string
+  userKey: UserKey
   email: string
   answer: StepAnswer
 }
@@ -28,10 +28,10 @@ const WRONG_CODE_MESSAGES = {
 const checkPasskey = async (
   payload: Payload,
   options: MfaOptions,
-  { challenge, userId }: PassStepInput,
+  { challenge, userKey }: PassStepInput,
   response: AuthenticationResponseJSON,
 ) => {
-  const credentials = await getCredentials(payload, userId)
+  const credentials = await getCredentials(payload, userKey)
   const credential = credentials.find(({ credentialId }) => credentialId === response.id)
   const isValid =
     credential &&
@@ -50,15 +50,15 @@ export const passStep = async (
   options: MfaOptions,
   input: PassStepInput,
 ): Promise<void> => {
-  const { userId, email, answer } = input
-  const methods = listMethods(await getStatus(payload, userId))
+  const { userKey, email, answer } = input
+  const methods = listMethods(await getStatus(payload, userKey))
   if (!methods.includes(answer.method)) {
     throw new MfaError('method_unavailable', 'Use another way to verify.')
   }
 
   if (answer.method === 'passkey') {
     await checkPasskey(payload, options, input, answer.credential)
-  } else if (!(await verifyCode(payload, options, { userId, email, ...answer }))) {
+  } else if (!(await verifyCode(payload, options, { userKey, email, ...answer }))) {
     throw new MfaError('invalid_code', WRONG_CODE_MESSAGES[answer.method])
   }
 }

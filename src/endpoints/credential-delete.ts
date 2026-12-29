@@ -7,8 +7,8 @@ export const credentialDelete = createEndpoint({
   method: 'delete',
   path: '/mfa/credentials/:id',
   run: async ({ req, options }) =>
-    removeMethod(req, options, async (userId) => {
-      const credentials = await getCredentials(req.payload, userId, req)
+    removeMethod(req, options, async (userKey) => {
+      const credentials = await getCredentials(req.payload, userKey, req)
       const credential = credentials.find(({ id }) => String(id) === req.routeParams?.id)
       if (!credential) return null
 

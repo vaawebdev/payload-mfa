@@ -2,7 +2,7 @@ import { MFA_ACCOUNTS } from '../constants.ts'
 import { privateCollection } from './private-collection.ts'
 
 export const MfaAccounts = privateCollection(MFA_ACCOUNTS, [
-  { name: 'userId', type: 'text', required: true, unique: true },
+  { name: 'userKey', type: 'text', required: true, unique: true },
   { name: 'totpSecret', type: 'text' },
   { name: 'totpPendingSecret', type: 'text' },
   { name: 'totpLastStep', type: 'number', required: true, defaultValue: 0 },

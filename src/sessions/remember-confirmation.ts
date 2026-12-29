@@ -8,12 +8,12 @@ import type { MfaSession } from './get-session.ts'
 export const rememberConfirmation = async (
   req: PayloadRequest,
   options: MfaOptions,
-  session: Pick<MfaSession, 'userId' | 'sessionId'>,
+  session: Pick<MfaSession, 'userKey' | 'sessionId'>,
 ): Promise<string> => {
   const token = randomBytes(32).toString('hex')
   await updateAccount(req.payload, {
     req,
-    userId: session.userId,
+    userKey: session.userKey,
     data: {
       confirmationHash: hashConfirmation(req, session, token),
       confirmedAt: new Date().toISOString(),

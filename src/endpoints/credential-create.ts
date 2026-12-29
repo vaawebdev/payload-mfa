@@ -22,11 +22,11 @@ export const credentialCreate = createEndpoint({
   readBody: readCredentialCreate,
   run: async ({ req, options, body }) => {
     const { payload } = req
-    const { userId, email } = getSession(req)
+    const { userKey, email } = getSession(req)
     const challenge = await attemptChallenge(payload, {
       token: body.token,
       purpose: 'register',
-      userId,
+      userKey,
     })
     const { credentialKind: kind, webauthnChallenge } = challenge
     if (!kind || !webauthnChallenge) throw challengeExpired()
@@ -47,16 +47,16 @@ export const credentialCreate = createEndpoint({
     }
 
     const { credential, aaguid } = verification.registrationInfo
-    const { name, recoveryCodes } = await runWithLockedUser(req, userId, async () => {
-      const credentials = await getCredentials(payload, userId, req)
+    const { name, recoveryCodes } = await runWithLockedUser(req, userKey, async () => {
+      const credentials = await getCredentials(payload, userKey, req)
       assertCanAddCredential(credentials)
       const name = pickCredentialName({ kind, aaguid, credentials })
       await finishChallenge(req, challenge)
-      await cancelOpenSteps(req, userId)
+      await cancelOpenSteps(req, userKey)
       await payload.db.create({
         collection: MFA_CREDENTIALS,
         data: {
-          userId,
+          userKey,
           kind,
           name,
           credentialId: credential.id,
@@ -67,13 +67,13 @@ export const credentialCreate = createEndpoint({
         },
         req,
       })
-      return { name, recoveryCodes: await ensureRecoveryCodes(req, userId) }
+      return { name, recoveryCodes: await ensureRecoveryCodes(req, userKey) }
     })
     await sendNotice(payload, options, {
       email,
       title: kind === 'passkey' ? 'Passkey added' : 'Security key added',
       message: `"${name}" can now be used to sign in to your account.`,
     })
-    return { status: await getStatus(payload, userId), recoveryCodes }
+    return { status: await getStatus(payload, userKey), recoveryCodes }
   },
 })

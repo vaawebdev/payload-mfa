@@ -3,6 +3,7 @@ import { getStatus } from '../methods/get-status.ts'
 import { hasOwnMethod } from '../methods/has-own-method.ts'
 import { MfaError } from '../mfa-error.ts'
 import { assertNotLocked } from '../sessions/assert-not-locked.ts'
+import { toUserKey } from '../sessions/user-key.ts'
 import { getUsersCollection } from '../sessions/get-users-collection.ts'
 import { openSession } from '../sessions/open-session.ts'
 import { retryOnConflict } from '../sessions/retry-on-conflict.ts'
@@ -24,24 +25,25 @@ export const login = createEndpoint({
     } catch (error) {
       if (!(error instanceof SecondStepRequired)) throw error
       const { email, hash } = error.user
-      const userId = String(error.user.id)
-      const needsSecondStep = options.required || hasOwnMethod(await getStatus(req.payload, userId))
+      const userKey = toUserKey(req.payload, error.user.id)
+      const needsSecondStep =
+        options.required || hasOwnMethod(await getStatus(req.payload, userKey))
       const checkUser = (user: MfaUser) => {
         assertNotLocked(user)
         if (user.hash !== hash || user.email !== email) throw signInAgain()
       }
       if (!needsSecondStep) {
         return openSession(req, options, {
-          userId,
+          userKey,
           passedSecondStep: false,
           checkUser: async (user) => {
             checkUser(user)
-            const status = await getStatus(req.payload, userId, req)
+            const status = await getStatus(req.payload, userKey, req)
             if (hasOwnMethod(status)) throw signInAgain()
           },
         })
       }
-      return openStep(req, options, { purpose: 'sign_in', userId, email, checkUser })
+      return openStep(req, options, { purpose: 'sign_in', userKey, email, checkUser })
     }
     throw signInAgain()
   },

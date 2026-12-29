@@ -2,6 +2,7 @@ import type { UIFieldServerProps } from 'payload'
 import { ConfirmOnEdit, ResetSection, SecuritySection } from '../../exports/client.ts'
 import { getStatus } from '../../methods/get-status.ts'
 import { getSessionId } from '../../sessions/get-session-id.ts'
+import { toUserKey } from '../../sessions/user-key.ts'
 import type { CanResetUser } from '../../types.ts'
 
 export type SecurityFieldProps = UIFieldServerProps & {
@@ -29,7 +30,10 @@ export const SecurityField = async ({
     <>
       <ConfirmOnEdit isEveryChange={isEveryChange} />
       {isOwnPage && (
-        <SecuritySection initialStatus={await getStatus(payload, userId)} isRequired={isRequired} />
+        <SecuritySection
+          initialStatus={await getStatus(payload, toUserKey(payload, id))}
+          isRequired={isRequired}
+        />
       )}
       {canReset && <ResetSection userId={userId} isRequired={isRequired} />}
     </>
