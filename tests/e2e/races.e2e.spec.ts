@@ -1,6 +1,7 @@
+import { randomUUID } from 'node:crypto'
 import { afterEach, beforeAll, expect, test, vi } from 'vitest'
 import { resetUser } from '../../src'
-import { MFA_CREDENTIALS, MFA_RECOVERY_CODES } from '../../src/constants'
+import { MFA_CHALLENGES, MFA_CREDENTIALS, MFA_RECOVERY_CODES } from '../../src/constants'
 import { createAuthenticator } from '../helpers/authenticator'
 import { startCms, type Cms } from '../helpers/cms'
 import {
@@ -22,7 +23,11 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-const runAfter = (method: 'count' | 'updateOne', slug: string, task: () => Promise<unknown>) => {
+const runAfter = (
+  method: 'count' | 'deleteMany' | 'updateOne',
+  slug: string,
+  task: () => Promise<unknown>,
+) => {
   const { db } = cms.payload
   const original = db[method].bind(db) as (args: { collection: string }) => Promise<unknown>
   let isDone = false
@@ -93,4 +98,34 @@ test.skipIf(isSqlite)('answers requests of the same person at the same moment', 
     ),
   )
   expect(replies.map(({ status }) => status)).toEqual(Array(8).fill(200))
+})
+
+test.skipIf(isSqlite)('lets another person sign in while expired steps are removed', async () => {
+  const first = await createPerson(cms)
+  const second = await createPerson(cms)
+  const expiresAt = new Date(0).toISOString()
+  for (const userId of [String(first.id), String(second.id), undefined]) {
+    await cms.payload.db.create({
+      collection: MFA_CHALLENGES,
+      data: {
+        purpose: 'sign_in',
+        token: randomUUID(),
+        attempts: 0,
+        used: false,
+        userId,
+        expiresAt,
+      },
+    })
+  }
+
+  let secondToken: string | undefined
+  runAfter('deleteMany', MFA_CHALLENGES, async () => {
+    secondToken = (await startSignIn(cms, second)).token
+    await cms.call('/mfa/passkey-login/options', {})
+  })
+  expect((await startSignIn(cms, first)).token).toBeDefined()
+  expect(secondToken).toBeDefined()
+
+  const where = { expiresAt: { equals: expiresAt } }
+  expect((await cms.payload.db.count({ collection: MFA_CHALLENGES, where })).totalDocs).toBe(0)
 })

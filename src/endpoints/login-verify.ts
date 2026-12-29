@@ -1,7 +1,7 @@
 import { attemptChallenge } from '../challenges/attempt-challenge.ts'
 import { finishChallenge } from '../challenges/finish-challenge.ts'
 import { passStep } from '../challenges/pass-step.ts'
-import { findUser } from '../sessions/find-user.ts'
+import { findVerifiedUser } from '../sessions/find-user.ts'
 import { openSession } from '../sessions/open-session.ts'
 import { createEndpoint } from './create-endpoint.ts'
 import { readStep } from './request-bodies.ts'
@@ -14,7 +14,7 @@ export const loginVerify = createEndpoint({
     const { payload } = req
     const challenge = await attemptChallenge(payload, { token: body.token, purpose: 'sign_in' })
     const userId = String(challenge.userId)
-    const { email } = await findUser(payload, userId)
+    const { email } = await findVerifiedUser(payload, userId)
     await passStep(payload, options, { challenge, userId, email, answer: body })
     return openSession(req, options, {
       userId,

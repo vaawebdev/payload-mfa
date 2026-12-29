@@ -64,6 +64,16 @@ test('lets an admin reset a user, who is told and signs in by email again', asyn
   expect(await getSignedInEmail(cms, await signIn(cms, person))).toBe(person.email)
 })
 
+test('resets a user who is not verified', async () => {
+  const data = { _verified: false }
+  await cms.payload.update({ collection: 'admins', id: person.id, data })
+  expect((await reset(person)).status).toBe(200)
+  expect((await signInWithPasskey(cms, device)).reply.cookie).toBeUndefined()
+
+  await cms.payload.update({ collection: 'admins', id: person.id, data: { _verified: true } })
+  expect((await signInWithPasskey(cms, device)).reply.cookie).toBeUndefined()
+})
+
 test('refuses a reset of yourself or without permission', async () => {
   expect((await reset(admin)).status).toBe(403)
   expect((await reset({ ...admin, id: `0${admin.id}` })).status).not.toBe(200)

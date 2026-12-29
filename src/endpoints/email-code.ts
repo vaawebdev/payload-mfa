@@ -4,7 +4,7 @@ import { getStatus } from '../methods/get-status.ts'
 import { listMethods } from '../methods/list-methods.ts'
 import { sendEmailCode } from '../methods/send-email-code.ts'
 import { MfaError } from '../mfa-error.ts'
-import { findUser } from '../sessions/find-user.ts'
+import { findVerifiedUser } from '../sessions/find-user.ts'
 import { createEndpoint } from './create-endpoint.ts'
 import { readTokenOnly } from './request-bodies.ts'
 
@@ -22,7 +22,7 @@ export const emailCode = createEndpoint({
     ) {
       throw new MfaError('method_unavailable', 'Use another way to verify.')
     }
-    const { email } = await findUser(payload, userId)
+    const { email } = await findVerifiedUser(payload, userId)
     const resendInSeconds = await sendEmailCode(payload, options, { userId, email })
     await extendChallenge(payload, challenge)
     return { resendInSeconds }

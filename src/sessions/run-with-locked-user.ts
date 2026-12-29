@@ -2,7 +2,7 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { commitTransaction, initTransaction, killTransaction, type PayloadRequest } from 'payload'
 import { LOCK_RETRY_MAX_MS, LOCK_RETRY_MIN_MS, LOCK_WAIT_MS } from '../constants.ts'
 import type { MfaUser } from '../types.ts'
-import { findUser } from './find-user.ts'
+import { findVerifiedUser } from './find-user.ts'
 import { lockUser } from './lock-user.ts'
 
 const isWriteConflict = (error: unknown): boolean =>
@@ -34,10 +34,11 @@ export const runWithLockedUser = async <Output>(
   req: PayloadRequest,
   userId: string,
   task: (user: MfaUser) => Promise<Output>,
+  find = findVerifiedUser,
 ): Promise<Output> => {
   const isOwner = await beginWithLockedUser(req, userId)
   try {
-    const output = await task(await findUser(req.payload, userId, req))
+    const output = await task(await find(req.payload, userId, req))
     if (isOwner) await commitTransaction(req)
     return output
   } catch (error) {

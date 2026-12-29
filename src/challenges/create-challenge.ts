@@ -14,9 +14,10 @@ export const createChallenge = async (
 ): Promise<string> => {
   const now = Date.now()
   const token = randomBytes(32).toString('base64url')
+  const owner = input.userId ? { equals: input.userId } : { exists: false }
   await req.payload.db.deleteMany({
     collection: MFA_CHALLENGES,
-    where: { expiresAt: { less_than: new Date(now).toISOString() } },
+    where: { userId: owner, expiresAt: { less_than: new Date(now).toISOString() } },
     req,
   })
   await req.payload.db.create({

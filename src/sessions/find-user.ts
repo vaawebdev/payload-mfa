@@ -8,13 +8,19 @@ export const findUser = async (
   userId: string,
   req?: PayloadRequest,
 ): Promise<MfaUser> => {
-  const { slug, auth } = getUsersCollection(payload)
+  const { slug } = getUsersCollection(payload)
   const user = await payload.db.findOne<MfaUser>({
     collection: slug,
     where: { id: { equals: userId } },
     req,
   })
-  if (!user || (auth.verify && user._verified === false)) {
+  if (!user) throw new MfaError('signed_out', 'This account cannot sign in.', 401)
+  return user
+}
+
+export const findVerifiedUser: typeof findUser = async (payload, userId, req) => {
+  const user = await findUser(payload, userId, req)
+  if (getUsersCollection(payload).auth.verify && user._verified === false) {
     throw new MfaError('signed_out', 'This account cannot sign in.', 401)
   }
   return user
