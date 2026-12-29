@@ -13,7 +13,7 @@ export type OpenSessionInput = {
 }
 
 const createToken = async (req: PayloadRequest, lockedUser: MfaUser) => {
-  const { context, payload } = req
+  const { payload } = req
   const collection = getUsersCollection(payload)
   let user: MfaUser = Object.assign(lockedUser, {
     collection: collection.slug,
@@ -33,9 +33,9 @@ const createToken = async (req: PayloadRequest, lockedUser: MfaUser) => {
     user,
   })
 
-  context[SECOND_STEP_PASSED_CONTEXT] = true
+  req.context[SECOND_STEP_PASSED_CONTEXT] = true
   for (const hook of collection.hooks.beforeLogin) {
-    user = (await hook({ collection, context, req, user })) || user
+    user = (await hook({ collection, context: req.context, req, user })) || user
   }
   const { token } = await jwtSign({
     fieldsToSign,
@@ -45,7 +45,7 @@ const createToken = async (req: PayloadRequest, lockedUser: MfaUser) => {
 
   req.user = user
   for (const hook of collection.hooks.afterLogin) {
-    user = (await hook({ collection, context, req, token, user })) || user
+    user = (await hook({ collection, context: req.context, req, token, user })) || user
   }
   return { token, sessionId: sid }
 }

@@ -4,6 +4,7 @@ import { hasOwnMethod } from '../methods/has-own-method.ts'
 import { MfaError } from '../mfa-error.ts'
 import { getUsersCollection } from '../sessions/get-users-collection.ts'
 import { openSession } from '../sessions/open-session.ts'
+import { retryOnConflict } from '../sessions/retry-on-conflict.ts'
 import { SecondStepRequired } from '../sessions/second-step-required.ts'
 import type { MfaUser } from '../types.ts'
 import { createEndpoint } from './create-endpoint.ts'
@@ -17,7 +18,8 @@ export const login = createEndpoint({
   readBody: readLogin,
   run: async ({ req, options, body }) => {
     try {
-      await req.payload.login({ collection: getUsersCollection(req.payload).slug, data: body, req })
+      const collection = getUsersCollection(req.payload).slug
+      await retryOnConflict(() => req.payload.login({ collection, data: body, req }))
     } catch (error) {
       if (!(error instanceof SecondStepRequired)) throw error
       const { email, hash } = error.user

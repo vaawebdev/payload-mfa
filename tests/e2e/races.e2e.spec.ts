@@ -1,8 +1,10 @@
+import { setTimeout as wait } from 'node:timers/promises'
 import { randomUUID } from 'node:crypto'
 import { afterEach, beforeAll, expect, test, vi } from 'vitest'
 import { resetUser } from '../../src'
 import { MFA_CHALLENGES, MFA_CREDENTIALS, MFA_RECOVERY_CODES } from '../../src/constants'
 import { createAuthenticator } from '../helpers/authenticator'
+import { countCodeAttempt } from '../../src/methods/count-code-attempt'
 import { startCms, type Cms } from '../helpers/cms'
 import {
   addPasskey,
@@ -128,4 +130,25 @@ test.skipIf(isSqlite)('lets another person sign in while expired steps are remov
 
   const where = { expiresAt: { equals: expiresAt } }
   expect((await cms.payload.db.count({ collection: MFA_CHALLENGES, where })).totalDocs).toBe(0)
+})
+
+test.skipIf(isSqlite)('signs in with the right code while a wrong one is counted', async () => {
+  const person = await createPerson(cms)
+  const { token } = await startSignIn(cms, person)
+  const { db } = cms.payload
+  const updateOne = db.updateOne.bind(db)
+  let attempt: Promise<unknown> | undefined
+  vi.spyOn(db, 'updateOne').mockImplementation(async (args) => {
+    const result = await updateOne(args)
+    if (!attempt && args.collection === MFA_CHALLENGES && args.req?.transactionID) {
+      attempt = countCodeAttempt(cms.payload, String(person.id))
+      await wait(300)
+    }
+    return result
+  })
+
+  const body = { token, method: 'email', code: getEmailedCode(cms, person.email) }
+  expect((await cms.call('/mfa/login/verify', { body })).status).toBe(200)
+  expect(attempt).toBeDefined()
+  await attempt
 })

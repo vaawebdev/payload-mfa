@@ -143,3 +143,14 @@ test('keeps what a hook of the site saves on the user before the sign-in', async
   const { signInCount } = await cms.payload.findByID({ collection: 'admins', id: person.id })
   expect(signInCount).toBe(1)
 })
+
+test('runs the sign-in hooks of the site once, after the second step', async () => {
+  const person = await createPerson(cms)
+  const { token } = await startSignIn(cms, person)
+  const getRuns = () => cms.hookRuns.filter((run) => run.includes(person.email))
+  expect(getRuns()).toEqual([])
+
+  const body = { token, method: 'email', code: getEmailedCode(cms, person.email) }
+  expect((await cms.call('/mfa/login/verify', { body })).status).toBe(200)
+  expect(getRuns()).toEqual([`before ${person.email}`, `after ${person.email} kept`])
+})

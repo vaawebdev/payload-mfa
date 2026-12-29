@@ -38,6 +38,14 @@ test('accepts each authenticator code once, even at the same moment', async () =
   expect(replies.filter(({ cookie }) => cookie)).toHaveLength(1)
 })
 
+const isSqlite = !process.env.TEST_DATABASE_URL
+
+test.skipIf(isSqlite)('checks the same password at the same moment', async () => {
+  const person = await createPerson(cms)
+  const steps = await Promise.all(Array.from({ length: 4 }, () => startSignIn(cms, person)))
+  expect(steps.map(({ token }) => typeof token)).toEqual(Array(4).fill('string'))
+})
+
 test('accepts each recovery code once', async () => {
   const { person, recoveryCodes } = await createPersonWithPasskey()
   const answer = { method: 'recovery', code: recoveryCodes[0]! }

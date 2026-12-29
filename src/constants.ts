@@ -19,6 +19,7 @@ export const CHALLENGE_MAX_ATTEMPTS = 5
 export const MAX_FAILURES = 10
 export const LOCK_MS = 60 * MINUTE_MS
 
+export const CHANGE_AND_UNDO = [1, -1]
 export const LOCK_WAIT_MS = 10_000
 export const NOTICE_WAIT_MS = 3000
 export const LOCK_RETRY_MIN_MS = 10
@@ -46,4 +47,5 @@ export const PASSWORD_RESET_CONTEXT = 'mfaPasswordReset'
 export const SIGNING_IN_CONTEXT = 'mfaSigningIn'
 export const SECOND_STEP_PASSED_CONTEXT = 'mfaSecondStepPassed'
 export const SIGN_IN_FIELDS = ['email', 'password', 'enableAPIKey', 'apiKey', '_verified']
+export const RESET_LINK_FIELDS = ['resetPasswordToken', 'resetPasswordExpiration']
 export const DELETE_MANY_DIALOG = 'confirm-delete-many-docs'

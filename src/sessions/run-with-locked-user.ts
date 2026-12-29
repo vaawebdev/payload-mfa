@@ -1,32 +1,22 @@
-import { setTimeout as wait } from 'node:timers/promises'
 import { commitTransaction, initTransaction, killTransaction, type PayloadRequest } from 'payload'
-import { LOCK_RETRY_MAX_MS, LOCK_RETRY_MIN_MS, LOCK_WAIT_MS } from '../constants.ts'
 import type { MfaUser } from '../types.ts'
 import { findVerifiedUser } from './find-user.ts'
+import { lockAccount } from './lock-account.ts'
 import { lockUser } from './lock-user.ts'
+import { retryOnConflict } from './retry-on-conflict.ts'
 
-const isWriteConflict = (error: unknown): boolean =>
-  error instanceof Error &&
-  'errorLabels' in error &&
-  Array.isArray(error.errorLabels) &&
-  error.errorLabels.includes('TransientTransactionError')
+const lockRows = async (req: PayloadRequest, userId: string): Promise<void> => {
+  await lockUser(req, { id: { equals: userId } })
+  await lockAccount(req, userId)
+}
 
-const beginWithLockedUser = async (req: PayloadRequest, userId: string): Promise<boolean> => {
-  if (req.transactionID) {
-    await lockUser(req, { id: { equals: userId } })
-    return false
-  }
-  const deadline = Date.now() + LOCK_WAIT_MS
-  for (;;) {
-    try {
-      await initTransaction(req)
-      await lockUser(req, { id: { equals: userId } })
-      return true
-    } catch (error) {
-      await killTransaction(req)
-      if (!isWriteConflict(error) || Date.now() > deadline) throw error
-    }
-    await wait(LOCK_RETRY_MIN_MS + Math.random() * (LOCK_RETRY_MAX_MS - LOCK_RETRY_MIN_MS))
+const beginWithLockedRows = async (req: PayloadRequest, userId: string): Promise<void> => {
+  try {
+    await initTransaction(req)
+    await lockRows(req, userId)
+  } catch (error) {
+    await killTransaction(req)
+    throw error
   }
 }
 
@@ -36,7 +26,9 @@ export const runWithLockedUser = async <Output>(
   task: (user: MfaUser) => Promise<Output>,
   find = findVerifiedUser,
 ): Promise<Output> => {
-  const isOwner = await beginWithLockedUser(req, userId)
+  const isOwner = !req.transactionID
+  if (isOwner) await retryOnConflict(() => beginWithLockedRows(req, userId))
+  else await lockRows(req, userId)
   try {
     const output = await task(await find(req.payload, userId, req))
     if (isOwner) await commitTransaction(req)

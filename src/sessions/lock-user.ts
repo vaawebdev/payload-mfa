@@ -1,7 +1,6 @@
 import type { PayloadRequest, Where } from 'payload'
+import { CHANGE_AND_UNDO } from '../constants.ts'
 import { getUsersCollection } from './get-users-collection.ts'
-
-const CHANGE_AND_UNDO = [1, -1]
 
 export const lockUser = async (req: PayloadRequest, where: Where): Promise<void> => {
   for (const $inc of CHANGE_AND_UNDO) {

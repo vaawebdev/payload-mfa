@@ -43,6 +43,8 @@ You need Payload 3.90.2 or newer, any Next 15 or 16 and React 19 version that yo
 | `@payloadcms/db-sqlite`                    | `transactionOptions: {}`. Writes at the same moment can fail, so use it for small sites. |
 | `@payloadcms/db-mongodb`                   | A replica set, named in the URL with `replicaSet`.                                       |
 
+On SQLite, also set `auth.forgotPassword.minRequestInterval: 0` on the users collection. With transactions on, Payload cannot send reset emails there without it.
+
 Cloudflare D1 is not tested.
 
 ## Roll it out to an existing site
@@ -79,8 +81,9 @@ People who are signed in stay signed in, so each step applies from their next si
 
 - The users collection needs email sign-in, `useSessions` and `maxLoginAttempts`. It and the `confirmCollections` cannot use `trash`, `versions` or `folders`, and bulk edit is off for them.
 - `payload.login()` and the built-in login endpoint never return a session. Sign in through the admin page.
-- API keys skip the second step, and cannot create or delete users or change how they sign in.
+- API keys and your own `auth.strategies`, such as SSO, skip the second step. People signed in that way cannot create or delete users, change how they sign in, or change the `confirmCollections`.
 - `afterOperation` hooks of the users collection do not run for sign-ins. Use `afterLogin`, which does.
+- A custom Save button in a protected collection needs the ID `action-save`. Without it, saving fails when a confirmation is needed.
 - The plugin replaces the login view. Your `beforeLogin` and `afterLogin` components still show.
 - Payload upgrades password hashes made by its older versions during sign-in. With this plugin they upgrade only when the password changes.
 - Changing `PAYLOAD_SECRET` breaks authenticator apps and recovery codes. Passkeys keep working.

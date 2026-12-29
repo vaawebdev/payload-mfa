@@ -47,6 +47,7 @@ export type Cms = {
   mails: SendEmailOptions[]
   outage: { isOn: boolean }
   confirmationCookies: Map<string, string>
+  hookRuns: string[]
   call: (route: string, options?: CallOptions) => Promise<Reply>
 }
 
@@ -71,6 +72,7 @@ const createDatabase = async () => {
 export const startCms = async (options: Partial<MfaPluginConfig> = {}): Promise<Cms> => {
   const mails: SendEmailOptions[] = []
   const outage = { isOn: false }
+  const hookRuns: string[] = []
   const config = await buildConfig({
     secret: 'test-secret',
     telemetry: false,
@@ -89,7 +91,7 @@ export const startCms = async (options: Partial<MfaPluginConfig> = {}): Promise<
     collections: [
       {
         slug: 'admins',
-        auth: { useAPIKey: true, verify: true },
+        auth: { useAPIKey: true, verify: true, forgotPassword: { minRequestInterval: 0 } },
         fields: [
           { name: 'blocked', type: 'checkbox' },
           { name: 'isTracked', type: 'checkbox' },
@@ -104,6 +106,8 @@ export const startCms = async (options: Partial<MfaPluginConfig> = {}): Promise<
                 id: user.id,
                 req,
               })
+              req.context.note = 'kept'
+              hookRuns.push(`before ${user.email}`)
               if (blocked || user.collection !== 'admins') throw new Error('blocked')
               if (!user.isTracked) return
               await req.payload.update({
@@ -115,7 +119,8 @@ export const startCms = async (options: Partial<MfaPluginConfig> = {}): Promise<
             },
           ],
           afterLogin: [
-            async ({ req, user }) => {
+            async ({ context, req, user }) => {
+              hookRuns.push(`after ${user.email} ${String(context.note)}`)
               if (!user.isTracked) return
               await req.payload.update({
                 collection: 'admins',
@@ -177,5 +182,5 @@ export const startCms = async (options: Partial<MfaPluginConfig> = {}): Promise<
     }
   }
 
-  return { payload, mails, outage, confirmationCookies, call }
+  return { payload, mails, outage, confirmationCookies, hookRuns, call }
 }
