@@ -14,6 +14,7 @@ wait_for() {
 }
 
 case "$1" in
+  sqlite) ;;
   postgres)
     docker run -d --rm --name mfa-postgres -p 54329:5432 -e POSTGRES_PASSWORD=postgres "$postgres" >&2
     wait_for mfa-postgres pg_isready -h 127.0.0.1 -U postgres

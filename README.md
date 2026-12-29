@@ -43,6 +43,8 @@ You need Payload 3.90.2 or newer, any Next 15 or 16 and React 19 version that yo
 | `@payloadcms/db-sqlite`                    | `transactionOptions: {}`. Writes at the same moment can fail, so use it for small sites. |
 | `@payloadcms/db-mongodb`                   | A replica set, named in the URL with `replicaSet`.                                       |
 
+Cloudflare D1 is not tested.
+
 ## Roll it out to an existing site
 
 1. Release with `required: false`. Everyone signs in as before.

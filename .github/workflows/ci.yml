@@ -30,7 +30,6 @@ jobs:
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm lint:types
-      - run: pnpm test:e2e
 
   databases:
     name: ${{ matrix.database }} database
@@ -41,7 +40,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        database: [postgres, mongodb]
+        database: [sqlite, postgres, mongodb]
     env:
       DATABASE: ${{ matrix.database }}
     steps:
