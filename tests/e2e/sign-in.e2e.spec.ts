@@ -154,3 +154,13 @@ test('runs the sign-in hooks of the site once, after the second step', async () 
   expect((await cms.call('/mfa/login/verify', { body })).status).toBe(200)
   expect(getRuns()).toEqual([`before ${person.email}`, `after ${person.email} kept`])
 })
+
+test('leaves the sign-in of other collections alone', async () => {
+  const body = { email: 'customer@example.test', password: 'first-password' }
+  await cms.payload.create({ collection: 'customers', data: body })
+  const { status, cookie } = await cms.call('/customers/login', { body })
+  expect(status).toBe(200)
+  expect(cookie).toBeDefined()
+  expect((await cms.call('/mfa/login', { body })).cookie).toBeUndefined()
+  expect((await cms.call('/mfa/confirm', { cookie })).status).toBe(401)
+})

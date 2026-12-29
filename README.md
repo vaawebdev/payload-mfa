@@ -70,7 +70,7 @@ People who are signed in stay signed in, so each step applies from their next si
 
 ## How it works
 
-- It protects the `admin.user` collection only. A passkey alone signs in. After a password, people use their own method, or an emailed code when they have none.
+- It protects the collection you set as `admin.user` in the Payload config, whatever its name. Without that setting, it is the first collection with `auth`, as in Payload. Other collections with `auth` sign in as before. A passkey alone signs in. After a password, people use their own method, or an emailed code when they have none.
 - These need a passkey or code from the last 10 minutes: adding or removing a method, getting new recovery codes, changing a user's email, password or API key, resetting another user, and creating or deleting users. Signing in with a second step counts too, so people can set up their methods right after it. The 10 minutes do not get longer with use, and count only in the browser and session that confirmed. Only the latest one counts, so signing in or confirming in another browser ends it. A method whose setup started in time can be finished within the next 10 minutes. A sign-in with only a password does not count.
 - When an email or password changes, sign-ins in progress end and older password reset links stop working. When an email changes, the old address also gets a notice.
 - Ten wrong codes lock codes for an hour and send a notice. Passkeys keep working.

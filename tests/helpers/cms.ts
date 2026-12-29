@@ -88,7 +88,9 @@ export const startCms = async (options: Partial<MfaPluginConfig> = {}): Promise<
         mails.push(mail)
       },
     }),
+    admin: { user: 'admins' },
     collections: [
+      { slug: 'customers', auth: true, fields: [] },
       {
         slug: 'admins',
         auth: { useAPIKey: true, verify: true, forgotPassword: { minRequestInterval: 0 } },

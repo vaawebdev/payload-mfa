@@ -91,3 +91,15 @@ test('turns off the admin actions that cannot ask to confirm', async () => {
   expect(keys?.upload).toEqual({ staticDir: 'keys', bulkUpload: false })
   expect(keys?.admin?.disableCopyToLocale).toBe(true)
 })
+
+test.each([
+  ['staff', { user: 'staff' }],
+  ['customers', {}],
+])('protects the "%s" collection for the admin config %o', async (protectedSlug, admin) => {
+  const collections = ['customers', 'staff'].map((slug) => ({ slug, auth: true, fields: [] }))
+  const config = await applyPlugin({ config: { admin, collections } })
+  const slugs = config.collections
+    ?.filter(({ hooks }) => hooks?.beforeLogin)
+    .map(({ slug }) => slug)
+  expect(slugs).toEqual([protectedSlug])
+})
