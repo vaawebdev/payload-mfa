@@ -1,6 +1,6 @@
 import { appendFile } from 'node:fs/promises'
 import path from 'node:path'
-import { sqliteAdapter } from '@payloadcms/db-sqlite'
+import { postgresAdapter } from '@payloadcms/db-postgres'
 import { mfa } from '@vaawebdev/payload-mfa'
 import { buildConfig } from 'payload'
 
@@ -17,9 +17,9 @@ export default buildConfig({
     autoLogin: { email: 'admin@example.test', prefillOnly: true },
   },
   collections: [{ slug: 'admins', auth: true, fields: [] }],
-  db: sqliteAdapter({
-    client: { url: `file:${path.join(directory, 'cms.db')}` },
-    transactionOptions: {},
+  db: postgresAdapter({
+    pool: { connectionString: process.env.TEST_DATABASE_URL },
+    schemaName: path.basename(directory),
   }),
   email: () => ({
     name: 'test',
