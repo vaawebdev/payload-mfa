@@ -123,12 +123,16 @@ $ pnpm test:e2e
 $ pnpm build
 ```
 
-The tests run the plugin in a small Payload CMS with a temporary SQLite database. CI also runs them, and a sign-in in a real browser, with the oldest and newest supported Payload and Next. It runs them on Postgres and MongoDB too.
+The tests run the plugin in a small Payload CMS with a temporary SQLite database. CI also runs them on Postgres and MongoDB, and with the oldest and newest supported Payload and Next. With those two it also signs in with a real browser, on Postgres.
 
 ```bash
 $ pnpm --filter oldest test:e2e
+$ export "$(tests/start-database.sh postgres)"
 $ pnpm build && pnpm --filter oldest build
 $ TEST_APP=oldest pnpm test:browser
+```
+
+```bash
 $ env "$(tests/start-database.sh mongodb)" pnpm test:e2e
 ```
 
