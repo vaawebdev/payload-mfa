@@ -19,7 +19,7 @@ export const SecurityField = async ({
   isEveryChange,
 }: SecurityFieldProps) => {
   const { payload, user } = req
-  if (!user || !getSessionId(user)) return null
+  if (!user || user.collection !== payload.config.admin.user || !getSessionId(user)) return null
   if (!id) return <ConfirmOnEdit isEveryChange={isEveryChange} />
 
   const userId = String(id)

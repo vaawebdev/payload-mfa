@@ -1,6 +1,6 @@
 import type { CollectionBeforeChangeHook } from 'payload'
 import { endUnfinishedSignIns } from '../challenges/end-unfinished-sign-ins.ts'
-import { SIGN_IN_FIELDS } from '../constants.ts'
+import { SIGN_IN_FIELDS, SIGNING_IN_CONTEXT } from '../constants.ts'
 import { lockUser } from '../sessions/lock-user.ts'
 import { toUserKey } from '../sessions/user-key.ts'
 import { requireConfirmation } from '../sessions/require-confirmation.ts'
@@ -18,7 +18,7 @@ export const protectSignInDetails =
 
     const { id } = originalDoc
     await lockUser(req, { id: { equals: id } })
-    if (req.user) await requireConfirmation(req, options)
+    if (req.user && !req.context[SIGNING_IN_CONTEXT]) await requireConfirmation(req, options)
     await endUnfinishedSignIns(req, toUserKey(req.payload, id))
     return { ...data, resetPasswordToken: null, resetPasswordExpiration: null }
   }

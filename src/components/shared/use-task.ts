@@ -18,5 +18,5 @@ export const useTask = () => {
     setIsPending(false)
   }
 
-  return { isPending, failures, error, setError, run }
+  return { isPending, failures, error, run }
 }

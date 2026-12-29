@@ -1,4 +1,6 @@
+import { randomUUID } from 'node:crypto'
 import { beforeAll, expect, test, vi } from 'vitest'
+import { MFA_ACCOUNTS } from '../../src/constants'
 import { startCms, type Cms } from '../helpers/cms'
 import {
   answerSignIn,
@@ -185,7 +187,7 @@ test('asks for a second step when a sign-in hook of the site signs in again', as
   const { email, password } = person
   let isNested = false
   let nested: unknown
-  afterLogin.push(async ({ req }) => {
+  afterLogin.unshift(async ({ req }) => {
     if (isNested) return
     isNested = true
     nested = await req.payload
@@ -193,6 +195,32 @@ test('asks for a second step when a sign-in hook of the site signs in again', as
       .catch((error: Error) => error.name)
   })
   await signIn(cms, person)
-  afterLogin.pop()
+  afterLogin.shift()
   expect(nested).toBe('SecondStepRequired')
+})
+
+test('counts no wrong code when the site refuses a right one', async () => {
+  const person = await createPerson(cms, { blocked: true })
+  const { token } = await startSignIn(cms, person)
+  const body = { token, method: 'email', code: getEmailedCode(cms, person.email) }
+  const reply = await cms.call('/mfa/login/verify', { body })
+  expect(reply.cookie).toBeUndefined()
+
+  const account = await cms.payload.db.findOne<{ id: number; failures: number }>({
+    collection: MFA_ACCOUNTS,
+    where: { userKey: { equals: `admins:${person.id}` } },
+  })
+  expect(account!.failures).toBe(0)
+})
+
+test('lets a sign-in hook of the site change a sign-in detail', async () => {
+  const person = await createPerson(cms)
+  const { afterLogin } = cms.payload.collections.admins.config.hooks
+  afterLogin.unshift(async ({ req, user }) => {
+    const data = { enableAPIKey: true, apiKey: randomUUID() }
+    await req.payload.update({ collection: 'admins', id: user.id, data, req })
+  })
+  const cookie = await signIn(cms, person)
+  afterLogin.shift()
+  expect(await getSignedInEmail(cms, cookie)).toBe(person.email)
 })

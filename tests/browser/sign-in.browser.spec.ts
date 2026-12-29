@@ -19,7 +19,7 @@ test('signs in with an emailed code, adds a passkey, signs in with it and delete
   page.on('pageerror', (error) => errors.push(error))
   const devtools = await context.newCDPSession(page)
   await devtools.send('WebAuthn.enable')
-  await devtools.send('WebAuthn.addVirtualAuthenticator', {
+  const { authenticatorId } = await devtools.send('WebAuthn.addVirtualAuthenticator', {
     options: {
       protocol: 'ctap2',
       transport: 'internal',
@@ -44,6 +44,29 @@ test('signs in with an emailed code, adds a passkey, signs in with it and delete
   await page.getByRole('button', { name: 'Add a passkey' }).click()
   await expect(page.getByText('Save your recovery codes')).toBeVisible()
 
+  const recoveryCode = await page
+    .getByTestId('mfa-recovery-codes')
+    .locator('li')
+    .first()
+    .innerText()
+
+  await devtools.send('WebAuthn.setAutomaticPresenceSimulation', {
+    authenticatorId,
+    enabled: false,
+  })
+  await context.clearCookies()
+  await page.goto('/admin/login', { waitUntil: 'networkidle' })
+  await page.locator('input[name=email]').fill('admin@example.test')
+  await page.locator('input[name=password]').fill('first-password')
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await page.getByTestId('mfa-step-passkey').click()
+  await expect(page.getByText('Waiting for your passkey…')).toBeVisible()
+  await page.getByTestId('mfa-step-use-recovery').click()
+  await page.locator('input[name=code]').fill(recoveryCode)
+  await page.getByTestId('mfa-step-submit').click()
+  await page.waitForURL('**/admin')
+
+  await devtools.send('WebAuthn.setAutomaticPresenceSimulation', { authenticatorId, enabled: true })
   await context.clearCookies()
   await page.goto('/admin/login')
   await page.waitForURL('**/admin')
