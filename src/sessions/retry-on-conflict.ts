@@ -1,11 +1,16 @@
 import { setTimeout as wait } from 'node:timers/promises'
 import { LOCK_RETRY_MAX_MS, LOCK_RETRY_MIN_MS, LOCK_WAIT_MS } from '../constants.ts'
 
-const isWriteConflict = (error: unknown): boolean =>
-  error instanceof Error &&
-  'errorLabels' in error &&
-  Array.isArray(error.errorLabels) &&
-  error.errorLabels.includes('TransientTransactionError')
+const POSTGRES_CONFLICTS: unknown[] = ['40001', '40P01']
+
+const isWriteConflict = (error: unknown): boolean => {
+  if (!(error instanceof Error)) return false
+  if ('code' in error && POSTGRES_CONFLICTS.includes(error.code)) return true
+  if ('errorLabels' in error && Array.isArray(error.errorLabels)) {
+    return error.errorLabels.includes('TransientTransactionError')
+  }
+  return isWriteConflict(error.cause)
+}
 
 export const retryOnConflict = async <Output>(task: () => Promise<Output>): Promise<Output> => {
   const deadline = Date.now() + LOCK_WAIT_MS

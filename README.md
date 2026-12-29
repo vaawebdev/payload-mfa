@@ -83,7 +83,7 @@ People who are signed in stay signed in, so each step applies from their next si
 - `payload.login()` and the built-in login endpoint never return a session. Sign in through the admin page.
 - API keys and your own `auth.strategies`, such as SSO, skip the second step. People signed in that way cannot create or delete users, change how they sign in, or change the `confirmCollections`.
 - Uploading files or dragging rows of a protected collection from another page, through an upload or `join` field, cannot open the confirmation. It works for 10 minutes after a confirmation elsewhere.
-- `afterOperation` hooks of the users collection do not run for sign-ins. Use `afterLogin`, which does.
+- Put your own sign-in rules in `beforeLogin`, which runs for every sign-in. `beforeOperation` does not run for a passkey sign-in, and `afterOperation` does not run for any.
 - A custom Save button in a protected collection needs the ID `action-save`. Without it, saving fails when a confirmation is needed.
 - The plugin replaces the login view. Your `beforeLogin` and `afterLogin` components still show.
 - Payload upgrades password hashes made by its older versions during sign-in. With this plugin they upgrade only when the password changes.

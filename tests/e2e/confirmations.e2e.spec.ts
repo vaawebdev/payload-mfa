@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { TOTP } from 'otpauth'
+import { createLocalReq, type TypedUser } from 'payload'
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { createAuthenticator } from '../helpers/authenticator'
 import { ORIGIN, startCms, type Cms } from '../helpers/cms'
@@ -334,3 +335,42 @@ test('asks to confirm a new password that a hook of the site hides', async () =>
     401,
   )
 })
+
+test.each(['beforeLogin', 'afterLogin'] as const)(
+  'still asks to confirm after a password reset that fails in %s',
+  async (name) => {
+    const { payload } = cms
+    const { email } = other
+    const token = await payload.forgotPassword({
+      collection: 'admins',
+      data: { email },
+      disableEmail: true,
+    })
+    const user = { ...person, collection: 'admins', _sid: 'session' } as unknown as TypedUser
+    const req = await createLocalReq({ user }, payload)
+    const hooks = payload.collections.admins.config.hooks[name]
+    hooks.push(() => {
+      throw new Error('refused by the site')
+    })
+    const body = { token, password: 'second-password' }
+    const reset = payload.resetPassword({
+      collection: 'admins',
+      data: body,
+      overrideAccess: false,
+      req,
+    })
+    await expect(reset).rejects.toThrow('refused by the site')
+    hooks.pop()
+
+    const data = { email: `${randomUUID()}@example.test` }
+    const change = payload.update({
+      collection: 'admins',
+      id: other.id,
+      data,
+      overrideAccess: false,
+      req,
+    })
+    await expect(change).rejects.toThrow()
+    expect(req.user).toBeNull()
+  },
+)

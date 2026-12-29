@@ -1,6 +1,7 @@
 import { generatePayloadCookie, getFieldsToSign, jwtSign, type PayloadRequest } from 'payload'
 import { addSessionToUser } from 'payload/shared'
 import { SIGNING_IN_CONTEXT } from '../constants.ts'
+import { forgetUser } from '../hooks/forget-user.ts'
 import { requireSecondStep } from '../hooks/require-second-step.ts'
 import type { MfaOptions, MfaUser } from '../types.ts'
 import { isLocked } from './assert-not-locked.ts'
@@ -36,8 +37,8 @@ const createToken = async (req: PayloadRequest, lockedUser: MfaUser) => {
   })
 
   req.context[SIGNING_IN_CONTEXT] = true
-  const siteHooks = collection.hooks.beforeLogin.filter((hook) => hook !== requireSecondStep)
-  for (const hook of siteHooks) {
+  const { beforeLogin, afterLogin } = collection.hooks
+  for (const hook of beforeLogin.filter((hook) => hook !== requireSecondStep)) {
     user = (await hook({ collection, context: req.context, req, user })) || user
   }
   const { token } = await jwtSign({
@@ -47,7 +48,7 @@ const createToken = async (req: PayloadRequest, lockedUser: MfaUser) => {
   })
 
   req.user = user
-  for (const hook of collection.hooks.afterLogin) {
+  for (const hook of afterLogin.filter((hook) => hook !== forgetUser)) {
     user = (await hook({ collection, context: req.context, req, token, user })) || user
   }
   return { token, sessionId: sid }

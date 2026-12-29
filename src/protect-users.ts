@@ -42,7 +42,7 @@ export const protectUsers = (
         confirmOperations(options, ['create', 'delete', ...(isEveryChange ? ['update'] : [])]),
       ],
       beforeLogin: [requireSecondStep, ...(collection.hooks?.beforeLogin ?? [])],
-      afterLogin: [...(collection.hooks?.afterLogin ?? []), forgetUser],
+      afterLogin: [forgetUser, ...(collection.hooks?.afterLogin ?? [])],
       afterLogout: [...(collection.hooks?.afterLogout ?? []), lockBeforeLogout],
       beforeValidate: [protectSignInDetails(options), ...(collection.hooks?.beforeValidate ?? [])],
       beforeChange: [...(collection.hooks?.beforeChange ?? []), protectSignInDetails(options)],

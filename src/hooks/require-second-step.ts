@@ -1,6 +1,6 @@
 import type { CollectionBeforeLoginHook } from 'payload'
 import { endUnfinishedSignIns } from '../challenges/end-unfinished-sign-ins.ts'
-import { PASSWORD_RESET_CONTEXT, SIGNING_IN_CONTEXT } from '../constants.ts'
+import { PASSWORD_RESET_CONTEXT } from '../constants.ts'
 import { findUser } from '../sessions/find-user.ts'
 import { toUserKey } from '../sessions/user-key.ts'
 import { SecondStepRequired } from '../sessions/second-step-required.ts'
@@ -23,6 +23,6 @@ export const requireSecondStep: CollectionBeforeLoginHook = async ({ collection,
     req,
     returning: false,
   })
-  req.context[SIGNING_IN_CONTEXT] = true
+  req.user = null
   return { ...user, sessions }
 }

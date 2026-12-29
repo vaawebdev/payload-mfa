@@ -51,7 +51,9 @@ export type Cms = {
   call: (route: string, options?: CallOptions) => Promise<Reply>
 }
 
-const createDatabase = async () => {
+export type IsolationLevel = 'read committed' | 'repeatable read'
+
+const createDatabase = async (isolationLevel: IsolationLevel) => {
   const url = process.env.TEST_DATABASE_URL ?? ''
   const name = `mfa-${randomUUID()}`
   if (url.startsWith('mongodb:')) {
@@ -60,7 +62,11 @@ const createDatabase = async () => {
   }
   if (url.startsWith('postgres:')) {
     const { postgresAdapter } = await import('@payloadcms/db-postgres')
-    return postgresAdapter({ pool: { connectionString: url }, schemaName: name })
+    return postgresAdapter({
+      pool: { connectionString: url },
+      schemaName: name,
+      transactionOptions: { isolationLevel },
+    })
   }
   const directory = await mkdtemp(path.join(tmpdir(), 'payload-mfa-'))
   return sqliteAdapter({
@@ -69,7 +75,10 @@ const createDatabase = async () => {
   })
 }
 
-export const startCms = async (options: Partial<MfaPluginConfig> = {}): Promise<Cms> => {
+export const startCms = async (
+  options: Partial<MfaPluginConfig> = {},
+  isolationLevel: IsolationLevel = 'read committed',
+): Promise<Cms> => {
   const mails: SendEmailOptions[] = []
   const outage = { isOn: false }
   const hookRuns: string[] = []
@@ -78,7 +87,7 @@ export const startCms = async (options: Partial<MfaPluginConfig> = {}): Promise<
     telemetry: false,
     logger: { options: { level: 'silent' } },
     typescript: { autoGenerate: false },
-    db: await createDatabase(),
+    db: await createDatabase(isolationLevel),
     email: () => ({
       name: 'test',
       defaultFromAddress: 'cms@example.test',
