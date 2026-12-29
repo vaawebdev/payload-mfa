@@ -38,7 +38,6 @@ test('signs in with an emailed code, adds a passkey, signs in with it and delete
   const codeField = page.locator('input[autocomplete="one-time-code"]')
   await codeField.waitFor()
   await codeField.fill(await readLastCode(String(config.metadata.app)))
-  await codeField.press('Enter')
   await page.waitForURL('**/admin')
 
   await page.goto('/admin/account', { waitUntil: 'networkidle' })
