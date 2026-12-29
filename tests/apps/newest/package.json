@@ -1,0 +1,30 @@
+{
+  "name": "newest",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "../build.sh",
+    "start": "next start --port 3999",
+    "test:e2e": "../test.sh"
+  },
+  "dependencies": {
+    "@payloadcms/db-sqlite": "3.96.0",
+    "@payloadcms/next": "3.96.0",
+    "@payloadcms/ui": "3.96.0",
+    "@simplewebauthn/browser": "14.2.0",
+    "@simplewebauthn/server": "14.2.1",
+    "graphql": "16.15.0",
+    "next": "16.5.1",
+    "otpauth": "9.6.0",
+    "payload": "3.96.0",
+    "qrcode.react": "4.2.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

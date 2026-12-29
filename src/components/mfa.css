@@ -1,0 +1,186 @@
+.mfa-step,
+.mfa-form {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--base) * 0.8);
+}
+
+.mfa-step h1 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.mfa-step p,
+.mfa-section p {
+  margin: 0;
+  color: var(--theme-elevation-600);
+  text-wrap: pretty;
+}
+
+.mfa-step .mfa-error {
+  color: var(--theme-error-600);
+}
+
+.mfa-error:empty,
+.mfa-status:empty {
+  display: none;
+}
+
+.mfa-field {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px var(--base);
+}
+
+.mfa-field__aside {
+  grid-area: 1 / 2;
+}
+
+.mfa-field input {
+  grid-area: 2 / 1 / auto / span 2;
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-s);
+  background: var(--theme-input-bg);
+  color: var(--theme-elevation-800);
+  font-family: var(--font-body);
+  font-size: 16px;
+}
+
+.mfa-field input:hover {
+  border-color: var(--theme-elevation-250);
+}
+
+.mfa-field input:focus-visible,
+.mfa-field__aside a:focus-visible,
+.mfa-link:focus-visible {
+  outline: 2px solid var(--theme-success-500);
+  outline-offset: 1px;
+}
+
+.mfa-field input.mfa-code {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  letter-spacing: 0.35em;
+}
+
+.mfa-submit {
+  width: 100%;
+}
+
+.mfa-link {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--theme-elevation-800);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.mfa-link:disabled {
+  color: var(--theme-elevation-500);
+  text-decoration: none;
+  cursor: default;
+}
+
+.mfa-others {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: calc(var(--base) * 0.8);
+  border-top: 1px solid var(--theme-elevation-100);
+}
+
+.mfa-section {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--base) * 0.7);
+  margin-bottom: var(--base);
+}
+
+.mfa-section h3 {
+  margin: 0;
+}
+
+.mfa-section ul,
+.mfa-codes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mfa-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--theme-elevation-100);
+}
+
+.mfa-row > div:first-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mfa-row > div:first-child span {
+  color: var(--theme-elevation-600);
+}
+
+.mfa-row__actions,
+.mfa-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mfa-dialog {
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: var(--base);
+  overflow-y: auto;
+  border: 0;
+  background: color-mix(in srgb, var(--theme-elevation-0) 85%, transparent);
+}
+
+.mfa-dialog__card {
+  width: 100%;
+  max-width: 440px;
+  margin: auto;
+  padding: calc(var(--base) * 1.4);
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-m);
+  background: var(--theme-elevation-0);
+}
+
+.mfa-qr {
+  align-self: center;
+  line-height: 0;
+}
+
+.mfa-secret {
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.mfa-step .mfa-codes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  font-family: var(--font-mono);
+}

@@ -1,0 +1,28 @@
+import type { CollectionBeforeLoginHook } from 'payload'
+import { endUnfinishedSignIns } from '../challenges/end-unfinished-sign-ins.ts'
+import { PASSWORD_RESET_CONTEXT } from '../constants.ts'
+import { findUser } from '../sessions/find-user.ts'
+import { toUserKey } from '../sessions/user-key.ts'
+import { SecondStepRequired } from '../sessions/second-step-required.ts'
+
+export const requireSecondStep: CollectionBeforeLoginHook = async ({ collection, req, user }) => {
+  const pathname = req.pathname?.replace(/\/$/, '')
+  const isFirstUser = pathname?.endsWith(`/${collection.slug}/first-register`)
+  if (!req.context[PASSWORD_RESET_CONTEXT] && !isFirstUser) {
+    throw new SecondStepRequired({ id: user.id, email: user.email, hash: user.hash })
+  }
+
+  const userKey = toUserKey(req.payload, user.id)
+  await endUnfinishedSignIns(req, userKey)
+  const saved = await findUser(req, userKey)
+  const sessions = (user.sessions ?? []).slice(0, -1)
+  await req.payload.db.updateOne({
+    collection: collection.slug,
+    id: user.id,
+    data: { ...saved, sessions },
+    req,
+    returning: false,
+  })
+  req.user = null
+  return { ...user, sessions }
+}

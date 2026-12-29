@@ -1,0 +1,12 @@
+node_modules
+dist
+.DS_Store
+*.log
+*.tgz
+*.tsbuildinfo
+.env*
+.claude/
+tests/apps/oldest/*
+tests/apps/newest/*
+!tests/apps/*/package.json
+test-results

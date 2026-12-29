@@ -1,1 +1,94 @@
-{}
+{
+  "name": "@vaawebdev/payload-mfa",
+  "version": "0.1.0",
+  "description": "Passkeys, authenticator apps, emailed codes and recovery codes for the Payload admin panel",
+  "keywords": [
+    "payload",
+    "payload-plugin",
+    "mfa",
+    "2fa",
+    "passkeys",
+    "webauthn",
+    "totp"
+  ],
+  "homepage": "https://github.com/vaawebdev/payload-mfa#readme",
+  "bugs": "https://github.com/vaawebdev/payload-mfa/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vaawebdev/payload-mfa.git"
+  },
+  "license": "MIT",
+  "author": "Anastas Vartanyan",
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./client": {
+      "types": "./dist/exports/client.d.ts",
+      "default": "./dist/exports/client.js"
+    },
+    "./rsc": {
+      "types": "./dist/exports/rsc.d.ts",
+      "default": "./dist/exports/rsc.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "pnpm clean && tsc -p tsconfig.build.json && cp src/components/mfa.css dist/components/",
+    "clean": "rm -rf dist",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "lint": "oxlint --type-aware",
+    "lint:types": "tsc --noEmit",
+    "test:e2e": "vitest run",
+    "test:browser": "playwright test",
+    "prepack": "pnpm build"
+  },
+  "dependencies": {
+    "@simplewebauthn/browser": "^14.0.0",
+    "@simplewebauthn/server": "^14.0.0",
+    "otpauth": "^9.4.0",
+    "qrcode.react": "^4.0.0"
+  },
+  "peerDependencies": {
+    "@payloadcms/next": ">=3.90.2 <4",
+    "@payloadcms/ui": ">=3.90.2 <4",
+    "next": ">=15.2.9 <17",
+    "payload": ">=3.90.2 <4",
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@payloadcms/db-mongodb": "3.94.2",
+    "@payloadcms/db-postgres": "3.94.2",
+    "@payloadcms/db-sqlite": "3.94.2",
+    "@payloadcms/next": "3.94.2",
+    "@payloadcms/ui": "3.94.2",
+    "@playwright/test": "1.65.2",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "graphql": "16.15.0",
+    "next": "16.5.0",
+    "oxfmt": "0.83.0",
+    "oxlint": "1.98.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "payload": "3.94.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  },
+  "packageManager": "pnpm@12.29.0+sha512.deae9ae2928a517c74b622f46829a861265c024d8a26f0900d551a894f026951b8c3a8bfa09cccda152d354adae29fdea33667f67ad6b19c079450a5239a2871",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
