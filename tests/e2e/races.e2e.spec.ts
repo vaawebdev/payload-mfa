@@ -1,0 +1,83 @@
+import { afterEach, beforeAll, expect, test, vi } from 'vitest'
+import { resetUser } from '../../src'
+import { MFA_CREDENTIALS, MFA_RECOVERY_CODES } from '../../src/constants'
+import { createAuthenticator } from '../helpers/authenticator'
+import { startCms, type Cms } from '../helpers/cms'
+import {
+  addPasskey,
+  createPerson,
+  getEmailedCode,
+  signIn,
+  signInWithPasskey,
+  startSignIn,
+} from '../helpers/people'
+
+let cms: Cms
+
+beforeAll(async () => {
+  cms = await startCms()
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+const runAfter = (method: 'count' | 'updateOne', slug: string, task: () => Promise<unknown>) => {
+  const { db } = cms.payload
+  const original = db[method].bind(db) as (args: { collection: string }) => Promise<unknown>
+  let isDone = false
+  const replaced = async (args: { collection: string }) => {
+    const result = await original(args)
+    if (isDone || args.collection !== slug) return result
+    isDone = true
+    await task()
+    return result
+  }
+  vi.spyOn(db, method).mockImplementation(replaced as never)
+}
+
+test('refuses a passkey that a reset removes during the sign-in', async () => {
+  const person = await createPerson(cms)
+  const { device } = await addPasskey(cms, person, await signIn(cms, person))
+  runAfter('updateOne', MFA_CREDENTIALS, () => resetUser(cms.payload, person.id))
+
+  const { reply } = await signInWithPasskey(cms, device)
+  expect(reply.cookie).toBeUndefined()
+  expect(reply.code).toBe('passkey_failed')
+})
+
+test.each([
+  ['password', 'second-password'],
+  ['email', 'second@example.test'],
+])('refuses a sign-in when the %s changes right after the check', async (field, value) => {
+  const person = await createPerson(cms)
+  runAfter('count', MFA_RECOVERY_CODES, () =>
+    cms.payload.update({ collection: 'admins', id: person.id, data: { [field]: value } }),
+  )
+
+  expect((await startSignIn(cms, person)).token).toBeUndefined()
+  expect(getEmailedCode(cms, person.email)).toBe('')
+})
+
+test('adds no passkey when its recovery codes cannot be saved', async () => {
+  const person = await createPerson(cms)
+  const cookie = await signIn(cms, person)
+  const body = { kind: 'passkey' }
+  const { data } = await cms.call('/mfa/credentials/options', { cookie, body })
+  const credential = createAuthenticator().create(data.registrationOptions!)
+  const save = () =>
+    cms.call('/mfa/credentials', { cookie, body: { token: data.token, credential } })
+
+  const { db } = cms.payload
+  const create = db.create.bind(db)
+  const failing = vi.spyOn(db, 'create').mockImplementation(((args: { collection: string }) => {
+    if (args.collection === MFA_RECOVERY_CODES) throw new Error('the database is down')
+    return create(args as never)
+  }) as never)
+  expect((await save()).status).toBe(500)
+  failing.mockRestore()
+
+  const where = { userId: { equals: String(person.id) } }
+  expect((await db.count({ collection: MFA_CREDENTIALS, where })).totalDocs).toBe(0)
+  expect((await save()).data.recoveryCodes).toHaveLength(10)
+})

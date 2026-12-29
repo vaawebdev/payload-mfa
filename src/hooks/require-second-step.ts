@@ -1,0 +1,24 @@
+import type { CollectionBeforeLoginHook } from 'payload'
+import { cancelPendingSteps } from '../challenges/cancel-pending-steps.ts'
+import { PASSWORD_RESET_CONTEXT, SECOND_STEP_PASSED_CONTEXT } from '../constants.ts'
+import { SecondStepRequired } from '../sessions/second-step-required.ts'
+
+export const requireSecondStep: CollectionBeforeLoginHook = async ({ collection, req, user }) => {
+  if (req.context[SECOND_STEP_PASSED_CONTEXT]) return user
+
+  const isFirstUser = req.pathname?.endsWith(`/${collection.slug}/first-register`)
+  if (!req.context[PASSWORD_RESET_CONTEXT] && !isFirstUser) {
+    throw new SecondStepRequired({ id: user.id, email: user.email, hash: user.hash })
+  }
+
+  await cancelPendingSteps(req, String(user.id))
+  const sessions = (user.sessions ?? []).slice(0, -1)
+  await req.payload.db.updateOne({
+    collection: collection.slug,
+    id: user.id,
+    data: { sessions },
+    req,
+    returning: false,
+  })
+  return { ...user, sessions }
+}

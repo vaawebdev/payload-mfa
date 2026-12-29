@@ -1,0 +1,36 @@
+import { openStep } from '../challenges/open-step.ts'
+import { getStatus } from '../methods/get-status.ts'
+import { hasOwnMethod } from '../methods/has-own-method.ts'
+import { MfaError } from '../mfa-error.ts'
+import { getUsersCollection } from '../sessions/get-users-collection.ts'
+import { openSession } from '../sessions/open-session.ts'
+import { SecondStepRequired } from '../sessions/second-step-required.ts'
+import type { MfaUser } from '../types.ts'
+import { createEndpoint } from './create-endpoint.ts'
+import { readLogin } from './request-bodies.ts'
+
+const signInAgain = () => new MfaError('bad_request', 'Sign in again.')
+
+export const login = createEndpoint({
+  method: 'post',
+  path: '/mfa/login',
+  readBody: readLogin,
+  run: async ({ req, options, body }) => {
+    try {
+      await req.payload.login({ collection: getUsersCollection(req.payload).slug, data: body, req })
+    } catch (error) {
+      if (!(error instanceof SecondStepRequired)) throw error
+      const { email, hash } = error.user
+      const userId = String(error.user.id)
+      const needsSecondStep = options.required || hasOwnMethod(await getStatus(req.payload, userId))
+      const checkUser = (user: MfaUser) => {
+        if (user.hash !== hash || user.email !== email) throw signInAgain()
+      }
+      if (!needsSecondStep) {
+        return openSession(req, options, { userId, passedSecondStep: false, checkUser })
+      }
+      return openStep(req, options, { purpose: 'sign_in', userId, email, checkUser })
+    }
+    throw signInAgain()
+  },
+})

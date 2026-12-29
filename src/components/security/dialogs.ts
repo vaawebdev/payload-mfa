@@ -1,0 +1,6 @@
+export const REMOVE_DIALOG = 'mfa-remove'
+export const RENAME_DIALOG = 'mfa-rename'
+export const REPLACE_CODES_DIALOG = 'mfa-replace-codes'
+export const RESET_DIALOG = 'mfa-reset'
+export const TOTP_DIALOG = 'mfa-totp'
+export const RECOVERY_CODES_DIALOG = 'mfa-recovery-codes'
