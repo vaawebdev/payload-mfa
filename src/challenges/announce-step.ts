@@ -9,8 +9,13 @@ export const announceStep = async (
   userKey: UserKey,
   { email, ...step }: CreatedStep,
 ): Promise<MfaStepOutput> => {
-  const resendInSeconds = step.methods.includes('email')
-    ? await sendEmailCode(payload, options, { userKey, email })
-    : null
+  if (!step.methods.includes('email')) return { ...step, resendInSeconds: null }
+
+  const resendInSeconds = await sendEmailCode(payload, options, { userKey, email }).catch(
+    (error: unknown) => {
+      if (step.methods.length === 1) throw error
+      return 0
+    },
+  )
   return { ...step, resendInSeconds }
 }

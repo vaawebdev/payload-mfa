@@ -1,8 +1,10 @@
 import { beforeAll, expect, test } from 'vitest'
 import { createAuthenticator } from '../helpers/authenticator'
+import { updateAccount } from '../../src/methods/update-account'
 import { startCms, type Cms } from '../helpers/cms'
 import {
   addPasskey,
+  answerSignIn,
   createPerson,
   moveCredentials,
   getSignedInEmail,
@@ -96,11 +98,25 @@ test('falls back to an emailed code when the passkey belongs to another hostname
   await moveCredentials(cms, person)
 
   const { methods, passkeyOptions } = await startSignIn(cms, person)
-  expect(methods).toEqual(['email'])
+  expect(methods).toEqual(['email', 'recovery'])
   expect(passkeyOptions).toBeNull()
   const cookie = await signIn(cms, person)
   expect(cookie).toBeDefined()
   const { status } = await addPasskey(cms, person, cookie)
   expect(status.credentials).toHaveLength(2)
   expect((await startSignIn(cms, person)).methods).toEqual(['passkey', 'recovery'])
+})
+
+test('accepts a recovery code on another hostname while the mail server is down', async () => {
+  const { person, recoveryCodes } = await createPersonWithPasskey()
+  await moveCredentials(cms, person)
+  await updateAccount(cms.payload, {
+    userKey: `admins:${person.id}`,
+    data: { emailCodeSentAt: null },
+  })
+  cms.outage.isOn = true
+  const answer = { method: 'recovery', code: recoveryCodes[0]! }
+  const { cookie } = await answerSignIn(cms, person, answer)
+  cms.outage.isOn = false
+  expect(cookie).toBeDefined()
 })

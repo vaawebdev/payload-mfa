@@ -88,5 +88,5 @@ test('never signs in with only a password when the passkey belongs to another ho
   await addPasskey(cms, person, cookie!)
   await moveCredentials(cms, person)
   expect(await signInWithPassword(person.email, person.password)).toBeUndefined()
-  expect((await startSignIn(cms, person)).methods).toEqual(['email'])
+  expect((await startSignIn(cms, person)).methods).toEqual(['email', 'recovery'])
 })

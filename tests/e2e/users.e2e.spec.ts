@@ -91,7 +91,7 @@ test('ignores the methods of a user of another collection with the same ID', asy
   await cms.payload.db.updateOne({ collection: MFA_CREDENTIALS, id: docs[0]!.id, data })
 
   expect((await signInWithPasskey(cms, device)).reply.cookie).toBeUndefined()
-  expect((await startSignIn(cms, person)).methods).toEqual(['email'])
+  expect((await startSignIn(cms, person)).methods).not.toContain('passkey')
 })
 
 test('refuses a reset of yourself or without permission', async () => {

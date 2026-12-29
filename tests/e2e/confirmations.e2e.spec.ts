@@ -226,13 +226,7 @@ test('refuses API keys and other sites', async () => {
     (options: RequestOptions) => change(other.id, { password: 'x' }, options),
   ]
   for (const request of requests) {
-    const warn = vi.spyOn(cms.payload.logger, 'warn')
     const reply = await request({ cookie, headers: { origin: 'https://evil.test' } })
-    expect(warn).toHaveBeenCalledWith(
-      { origin: 'https://evil.test', expected: ORIGIN },
-      expect.stringContaining('serverURL'),
-    )
-    warn.mockRestore()
     expect(reply.code).toBe('bad_request')
   }
   expect((await addUser({ cookie, headers: { origin: ORIGIN } })).status).toBe(201)
@@ -385,4 +379,16 @@ test('asks before the removal of a key that was saved without its checkbox', asy
   const owner = await createPerson(cms, { apiKey: randomUUID() })
   expect((await change(owner.id, { enableAPIKey: false })).code).toBe('confirm_required')
   expect((await change(other.id, { enableAPIKey: false })).status).toBe(200)
+})
+
+test('logs a wrong address at most once a minute', async () => {
+  goForward(5)
+  const warn = vi.spyOn(cms.payload.logger, 'warn')
+  const headers = { origin: 'https://evil.test' }
+  for (let attempt = 0; attempt < 3; attempt += 1) await cms.call('/mfa/login', { headers })
+  expect(warn).toHaveBeenCalledExactlyOnceWith(
+    { origin: 'https://evil.test', expected: ORIGIN },
+    expect.stringContaining('serverURL'),
+  )
+  warn.mockRestore()
 })
