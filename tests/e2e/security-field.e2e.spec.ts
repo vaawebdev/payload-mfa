@@ -4,9 +4,9 @@ import { SecurityField } from '../../src/components/security/security-field'
 import { startCms, type Cms } from '../helpers/cms'
 import { createPerson } from '../helpers/people'
 
-vi.mock('../../src/exports/client.ts', () => ({
-  ConfirmOnEdit: () => null,
-  ResetSection: () => null,
+vi.mock('../../src/components/security/confirm-on-edit.tsx', () => ({ ConfirmOnEdit: () => null }))
+vi.mock('../../src/components/security/reset-section.tsx', () => ({ ResetSection: () => null }))
+vi.mock('../../src/components/security/security-section.tsx', () => ({
   SecuritySection: () => null,
 }))
 

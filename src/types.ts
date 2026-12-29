@@ -67,6 +67,7 @@ export type MfaChallenge = {
 export type MfaCredential = {
   id: string
   userKey: UserKey
+  rpId: string
   kind: MfaCredentialKind
   name: string
   credentialId: string

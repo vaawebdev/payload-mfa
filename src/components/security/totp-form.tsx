@@ -1,6 +1,6 @@
 import { Button, useModal } from '@payloadcms/ui'
 import { QRCodeSVG } from 'qrcode.react'
-import { useRef, type FormEvent } from 'react'
+import { useId, useRef, type FormEvent } from 'react'
 import type { MfaStatusOutput } from '../../types.ts'
 import { CodeField } from '../shared/code-field.tsx'
 import { ErrorMessage } from '../shared/error-message.tsx'
@@ -25,6 +25,7 @@ export const TotpForm = ({ setup, onAdded }: TotpFormProps) => {
   const apiRoute = useApiRoute()
   const { closeModal } = useModal()
   const { isPending, failures, error, run } = useTask()
+  const descriptionId = useId()
   const formRef = useRef<HTMLFormElement>(null)
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -46,7 +47,9 @@ export const TotpForm = ({ setup, onAdded }: TotpFormProps) => {
   return (
     <form ref={formRef} className="mfa-form" onSubmit={submit}>
       <h1>Add an authenticator app</h1>
-      <p>Scan the QR code with your app, or enter the key by hand. Then enter the 6-digit code.</p>
+      <p id={descriptionId}>
+        Scan the QR code with your app, or enter the key by hand. Then enter the 6-digit code.
+      </p>
       <div className="mfa-qr">
         <QRCodeSVG value={setup.url} size={176} marginSize={3} />
       </div>
@@ -57,6 +60,8 @@ export const TotpForm = ({ setup, onAdded }: TotpFormProps) => {
         key={failures}
         name="code"
         label="Code"
+        isWrong={failures > 0}
+        describedBy={descriptionId}
         onComplete={() => formRef.current?.requestSubmit()}
       />
       <ErrorMessage message={error} />

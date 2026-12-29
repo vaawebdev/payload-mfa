@@ -1,4 +1,5 @@
 import { beforeAll, beforeEach, expect, test, vi } from 'vitest'
+import { resetUser } from '../../src'
 import {
   MFA_ACCOUNTS,
   MFA_CHALLENGES,
@@ -119,4 +120,10 @@ test('writes nothing for a change from someone who is not signed in', async () =
   expect((await cms.call(`/admins/${person.id}`, { method: 'PATCH', body })).status).toBe(403)
   expect(updateOne).not.toHaveBeenCalled()
   updateOne.mockRestore()
+})
+
+test('says so when a script resets a user that does not exist', async () => {
+  const stranger = await createPerson(cms)
+  await cms.payload.db.deleteOne({ collection: 'admins', where: { id: { equals: stranger.id } } })
+  await expect(resetUser(cms.payload, stranger.id)).rejects.toThrow('there is no user with the ID')
 })

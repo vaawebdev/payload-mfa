@@ -29,18 +29,17 @@
 }
 
 .mfa-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px var(--base);
 }
 
-.mfa-field__label {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--base);
+.mfa-field__aside {
+  grid-area: 1 / 2;
 }
 
 .mfa-field input {
+  grid-area: 2 / 1 / auto / span 2;
   width: 100%;
   height: 44px;
   padding: 0 14px;
@@ -57,6 +56,7 @@
 }
 
 .mfa-field input:focus-visible,
+.mfa-field__aside a:focus-visible,
 .mfa-link:focus-visible {
   outline: 2px solid var(--theme-success-500);
   outline-offset: 1px;

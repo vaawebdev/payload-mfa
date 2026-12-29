@@ -9,10 +9,11 @@ export type CodeFormProps = {
   method: Exclude<MfaMethod, 'passkey'>
   isPending: boolean
   failures: number
+  describedBy: string
   onSubmit: (code: string) => void
 }
 
-export const CodeForm = ({ method, isPending, failures, onSubmit }: CodeFormProps) => {
+export const CodeForm = ({ method, isPending, failures, describedBy, onSubmit }: CodeFormProps) => {
   const formRef = useRef<HTMLFormElement>(null)
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -30,6 +31,8 @@ export const CodeForm = ({ method, isPending, failures, onSubmit }: CodeFormProp
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}
+          aria-invalid={failures > 0}
+          aria-describedby={describedBy}
           placeholder="xxxxx-xxxxx"
           minLength={10}
           autoFocus
@@ -40,6 +43,8 @@ export const CodeForm = ({ method, isPending, failures, onSubmit }: CodeFormProp
           key={failures}
           name="code"
           label="Code"
+          isWrong={failures > 0}
+          describedBy={describedBy}
           onComplete={() => formRef.current?.requestSubmit()}
         />
       )}

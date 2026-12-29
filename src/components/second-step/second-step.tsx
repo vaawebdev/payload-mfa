@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { MfaMethod, MfaStepOutput } from '../../types.ts'
 import { requestMfa } from '../shared/request-mfa.ts'
 import { useApiRoute } from '../shared/use-api-route.ts'
@@ -26,6 +26,7 @@ export const SecondStep = ({
 }: SecondStepProps) => {
   const { token, methods, passkeyOptions, resendInSeconds } = step
   const apiRoute = useApiRoute()
+  const descriptionId = useId()
   const [method, setMethod] = useState<MfaMethod>(methods[0])
 
   const verify = async (answer: Record<string, unknown>) => {
@@ -37,8 +38,14 @@ export const SecondStep = ({
     <div className="mfa-step">
       <h1>{METHOD_COPY[method].title}</h1>
       {reason && <p>{reason}</p>}
-      <p>{METHOD_COPY[method].description}</p>
-      <MethodForm key={method} method={method} passkeyOptions={passkeyOptions} onAnswer={verify} />
+      <p id={descriptionId}>{METHOD_COPY[method].description}</p>
+      <MethodForm
+        key={method}
+        method={method}
+        passkeyOptions={passkeyOptions}
+        describedBy={descriptionId}
+        onAnswer={verify}
+      />
       {method === 'email' && resendInSeconds !== null && (
         <ResendCode token={token} waitSeconds={resendInSeconds} />
       )}

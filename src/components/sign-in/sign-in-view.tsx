@@ -3,7 +3,7 @@ import { RenderServerComponent } from '@payloadcms/ui/elements/RenderServerCompo
 import { redirect } from 'next/navigation.js'
 import type { AdminViewServerProps } from 'payload'
 import { getSafeRedirect } from 'payload/shared'
-import { SignIn } from '../../exports/client.ts'
+import { SignIn } from './sign-in.tsx'
 
 export const SignInView = ({ initPageResult, params, searchParams }: AdminViewServerProps) => {
   const { locale, permissions, req } = initPageResult

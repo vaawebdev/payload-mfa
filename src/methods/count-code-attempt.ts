@@ -1,25 +1,27 @@
 import type { Payload } from 'payload'
-import { LOCK_MS, MAX_FAILURES } from '../constants.ts'
+import { MAX_FAILURES } from '../constants.ts'
 import { MfaError } from '../mfa-error.ts'
-import type { MfaAccount, UserKey } from '../types.ts'
+import type { MfaAccount, MfaOptions, UserKey } from '../types.ts'
+import { lockCodes } from './lock-codes.ts'
+import { notLocked } from './not-locked.ts'
 import { updateAccount } from './update-account.ts'
 
 const locked = () =>
   new MfaError('code_locked', 'Too many wrong codes. Codes work again within an hour.', 429)
 
-export const countCodeAttempt = async (payload: Payload, userKey: UserKey): Promise<MfaAccount> => {
-  const now = new Date()
+export const countCodeAttempt = async (
+  payload: Payload,
+  options: MfaOptions,
+  userKey: UserKey,
+): Promise<MfaAccount> => {
   const account = await updateAccount(payload, {
     userKey,
     data: { failures: { $inc: 1 } },
-    onlyIf: {
-      or: [{ lockedUntil: { exists: false } }, { lockedUntil: { less_than: now.toISOString() } }],
-    },
+    onlyIf: notLocked(),
   })
   if (!account) throw locked()
   if (account.failures > MAX_FAILURES) {
-    const lockedUntil = new Date(now.getTime() + LOCK_MS).toISOString()
-    await updateAccount(payload, { userKey, data: { failures: 0, lockedUntil } })
+    await lockCodes(payload, options, userKey)
     throw locked()
   }
   return account

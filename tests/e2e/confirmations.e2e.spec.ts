@@ -226,7 +226,13 @@ test('refuses API keys and other sites', async () => {
     (options: RequestOptions) => change(other.id, { password: 'x' }, options),
   ]
   for (const request of requests) {
+    const warn = vi.spyOn(cms.payload.logger, 'warn')
     const reply = await request({ cookie, headers: { origin: 'https://evil.test' } })
+    expect(warn).toHaveBeenCalledWith(
+      { origin: 'https://evil.test', expected: ORIGIN },
+      expect.stringContaining('serverURL'),
+    )
+    warn.mockRestore()
     expect(reply.code).toBe('bad_request')
   }
   expect((await addUser({ cookie, headers: { origin: ORIGIN } })).status).toBe(201)

@@ -7,10 +7,14 @@ import { removeAllMethods } from './remove-all-methods.ts'
 export const resetUser = async (payload: Payload, id: number | string): Promise<void> => {
   const req = await createLocalReq({}, payload)
   const userKey = toUserKey(payload, id)
+  const { slug } = getUsersCollection(payload)
+  const found = await payload.db.findOne({ collection: slug, where: { id: { equals: id } }, req })
+  if (!found) throw new Error(`mfa: there is no user with the ID ${id} in "${slug}"`)
+
   await runWithLockedUser(req, userKey, async (user) => {
     await removeAllMethods(payload, userKey, req)
     await payload.db.updateOne({
-      collection: getUsersCollection(payload).slug,
+      collection: slug,
       id,
       data: {
         ...user,

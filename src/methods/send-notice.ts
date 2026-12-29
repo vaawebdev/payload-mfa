@@ -26,11 +26,12 @@ const send = async (
   }
 }
 
-const keepRunning = (task: Promise<void>): void => {
+const isKeptRunning = (task: Promise<void>): boolean => {
   try {
     after(task)
+    return true
   } catch {
-    return
+    return false
   }
 }
 
@@ -40,6 +41,5 @@ export const sendNotice = async (
   input: SendNoticeInput,
 ): Promise<void> => {
   const notice = send(payload, options, input)
-  keepRunning(notice)
-  await Promise.race([notice, wait(NOTICE_WAIT_MS)])
+  if (!isKeptRunning(notice)) await Promise.race([notice, wait(NOTICE_WAIT_MS)])
 }

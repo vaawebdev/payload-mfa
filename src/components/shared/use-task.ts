@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { getErrorMessage } from './get-error-message.ts'
+import { MfaRequestError } from './request-mfa.ts'
 
 export const useTask = () => {
   const [isPending, setIsPending] = useState(false)
@@ -13,7 +14,8 @@ export const useTask = () => {
       await task()
     } catch (caught) {
       setError(getErrorMessage(caught))
-      setFailures((count) => count + 1)
+      const isWrongCode = caught instanceof MfaRequestError && caught.code === 'invalid_code'
+      if (isWrongCode) setFailures((count) => count + 1)
     }
     setIsPending(false)
   }

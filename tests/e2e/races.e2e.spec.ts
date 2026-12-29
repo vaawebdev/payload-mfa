@@ -11,7 +11,7 @@ import {
 import { createAuthenticator } from '../helpers/authenticator'
 import { extendChallenge } from '../../src/challenges/extend-challenge'
 import { findChallenge } from '../../src/challenges/find-challenge'
-import { countCodeAttempt } from '../../src/methods/count-code-attempt'
+import { updateAccount } from '../../src/methods/update-account'
 import { startCms, type Cms } from '../helpers/cms'
 import {
   addPasskey,
@@ -19,10 +19,12 @@ import {
   confirm,
   createPerson,
   getEmailedCode,
+  getSignedInEmail,
   signIn,
   runAfterPasswordCheck,
   signInWithPasskey,
   startSignIn,
+  type Person,
 } from '../helpers/people'
 
 let cms: Cms
@@ -151,7 +153,10 @@ test.skipIf(isSqlite)('signs in with the right code while a wrong one is counted
   vi.spyOn(db, 'updateOne').mockImplementation(async (args) => {
     const result = await updateOne(args)
     if (!attempt && args.collection === MFA_CHALLENGES && args.req?.transactionID) {
-      attempt = countCodeAttempt(cms.payload, `admins:${person.id}`)
+      attempt = updateAccount(cms.payload, {
+        userKey: `admins:${person.id}`,
+        data: { failures: { $inc: 1 } },
+      })
       await wait(300)
     }
     return result
@@ -290,4 +295,35 @@ test('counts no wrong code while wrong passwords lock the account', async () => 
     where: { userKey: { equals: `admins:${person.id}` } },
   })
   expect(account!.failures).toBe(0)
+})
+
+test.skipIf(isSqlite).each([
+  { route: () => '/admins/refresh-token', method: 'POST', body: {} },
+  { route: () => '/admins/logout', method: 'POST', body: {} },
+  { route: (id: Person['id']) => `/admins/${id}`, method: 'PATCH', body: { blocked: false } },
+])('keeps sessions closed when a reset meets $method $body', async ({ route, method, body }) => {
+  const person = await createPerson(cms)
+  const stolenCookie = await signIn(cms, person)
+  await updateAccount(cms.payload, {
+    userKey: `admins:${person.id}`,
+    data: { emailCodeSentAt: null },
+  })
+  const cookie = await signIn(cms, person)
+  expect(await getSignedInEmail(cms, stolenCookie)).toBe(person.email)
+
+  const { db } = cms.payload
+  const findOne = db.findOne.bind(db)
+  let reset: Promise<void> | undefined
+  vi.spyOn(db, 'findOne').mockImplementation((async (args: Parameters<typeof findOne>[0]) => {
+    const user = await findOne(args)
+    if (!reset && args.collection === 'admins' && args.req?.transactionID) {
+      reset = resetUser(cms.payload, person.id)
+      await wait(400)
+    }
+    return user
+  }) as never)
+  await cms.call(route(person.id), { method, cookie, body })
+  expect(reset).toBeDefined()
+  await reset
+  expect(await getSignedInEmail(cms, stolenCookie)).toBeUndefined()
 })

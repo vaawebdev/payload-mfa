@@ -10,4 +10,8 @@ await payload.create({
   collection: 'admins',
   data: { email: 'former@example.test', password: 'first-password' },
 })
+await payload.create({
+  collection: 'admins',
+  data: { email: 'guest@example.test', password: 'first-password' },
+})
 process.exit(0)

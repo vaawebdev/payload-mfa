@@ -52,6 +52,7 @@ export const credentialCreate = createEndpoint({
         collection: MFA_CREDENTIALS,
         data: {
           userKey,
+          rpId: hostname,
           kind,
           name,
           credentialId: credential.id,

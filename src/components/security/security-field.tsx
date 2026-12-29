@@ -1,9 +1,11 @@
 import type { UIFieldServerProps } from 'payload'
-import { ConfirmOnEdit, ResetSection, SecuritySection } from '../../exports/client.ts'
 import { getStatus } from '../../methods/get-status.ts'
 import { getSessionId } from '../../sessions/get-session-id.ts'
 import { toUserKey } from '../../sessions/user-key.ts'
 import type { CanResetUser } from '../../types.ts'
+import { ConfirmOnEdit } from './confirm-on-edit.tsx'
+import { ResetSection } from './reset-section.tsx'
+import { SecuritySection } from './security-section.tsx'
 
 export type SecurityFieldProps = UIFieldServerProps & {
   canResetUser?: CanResetUser

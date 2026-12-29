@@ -7,10 +7,11 @@ import { PasskeyForm } from './passkey-form.tsx'
 export type MethodFormProps = {
   method: MfaMethod
   passkeyOptions: MfaStepOutput['passkeyOptions']
+  describedBy: string
   onAnswer: (answer: Record<string, unknown>) => Promise<void>
 }
 
-export const MethodForm = ({ method, passkeyOptions, onAnswer }: MethodFormProps) => {
+export const MethodForm = ({ method, passkeyOptions, describedBy, onAnswer }: MethodFormProps) => {
   const { isPending, failures, error, run } = useTask()
 
   return (
@@ -29,6 +30,7 @@ export const MethodForm = ({ method, passkeyOptions, onAnswer }: MethodFormProps
           method={method}
           isPending={isPending}
           failures={failures}
+          describedBy={describedBy}
           onSubmit={(code) => run(() => onAnswer({ code }))}
         />
       )}

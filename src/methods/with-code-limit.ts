@@ -19,7 +19,7 @@ export const withCodeLimit = async <Output>(
 ): Promise<Output> => {
   if (method === 'passkey') return task()
 
-  const { failures } = await countCodeAttempt(payload, userKey)
+  const { failures } = await countCodeAttempt(payload, options, userKey)
   try {
     return await task()
   } catch (error) {

@@ -12,6 +12,8 @@ $ npm install @vaawebdev/payload-mfa
 import { mfa } from '@vaawebdev/payload-mfa'
 import { buildConfig } from 'payload'
 
+const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (char) => `&#${char.charCodeAt(0)};`)
+
 export default buildConfig({
   serverURL: 'https://example.com',
   email: yourEmailAdapter,
@@ -35,7 +37,7 @@ export default buildConfig({
 2. Run `payload generate:importmap` and `payload generate:types`.
 3. Create and run a migration for the four new `mfa-*` collections. MongoDB does not need one.
 
-You need Payload 3.90.2 or newer, any Next 15 or 16 and React 19 version that your Payload supports, and a database with transactions:
+You need Node 22.12 or newer, Payload 3.90.2 or newer, any Next 15 or 16 and React 19 version that your Payload supports, and a database with transactions:
 
 | Adapter                                    | What to set                                                                                                        |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
@@ -79,14 +81,15 @@ People who are signed in stay signed in, so each step applies from their next si
 
 ## Limits
 
-- The users collection needs email sign-in, `useSessions` and `maxLoginAttempts`. It and the `confirmCollections` cannot use `trash`, `versions` or `folders`, and bulk edit, bulk upload and "Copy to locale" are off for them. The `confirmCollections` cannot use `orderable` either.
+- The users collection needs email sign-in, `useSessions` and `maxLoginAttempts`. It and the `confirmCollections` cannot use `trash`, `versions`, `folders` or `auth.useAPIKey.reveal`, and bulk edit, bulk upload and "Copy to locale" are off for them. The `confirmCollections` cannot use `orderable` either.
 - `payload.login()` and the built-in login endpoint never return a session. Sign in through the admin page.
 - API keys and your own `auth.strategies`, such as SSO, skip the second step. People signed in that way cannot create or delete users, change how they sign in, or change the `confirmCollections`.
 - Uploading files or dragging rows of a protected collection from another page, through an upload or `join` field, cannot open the confirmation. It works for 10 minutes after a confirmation elsewhere.
 - Put your own sign-in rules in `beforeLogin`, which runs for every sign-in. `beforeOperation` does not run for a passkey sign-in, and `afterOperation` does not run for any.
 - A custom Save button in a protected collection needs the ID `action-save`. Without it, saving fails when a confirmation is needed.
 - The plugin replaces the login view. Your `beforeLogin` and `afterLogin` components still show.
-- Payload upgrades password hashes made by its older versions during sign-in. With this plugin they upgrade only when the password changes.
+- Payload upgrades password hashes made by its older versions during sign-in. With this plugin they upgrade only when the password changes, and until then each sign-in hashes the password twice.
+- Renaming the users collection makes everyone's methods disappear. Change the start of `userKey` in the `mfa-*` tables to the new name in the same release. Passkeys and authenticator apps then keep working, but people need new recovery codes.
 - Changing `PAYLOAD_SECRET` breaks authenticator apps and recovery codes. Passkeys keep working.
 - The notice about a changed email address goes out just before the change is saved. If saving then fails, the old address still gets it.
 - The texts are in English only.

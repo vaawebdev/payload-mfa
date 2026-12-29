@@ -1,5 +1,6 @@
 import { TOTP } from 'otpauth'
 import { beforeAll, expect, test, vi } from 'vitest'
+import { updateAccount } from '../../src/methods/update-account'
 import { startCms, type Cms } from '../helpers/cms'
 import {
   addAuthenticatorApp,
@@ -137,4 +138,23 @@ test('tells the person when ten wrong codes lock their codes', async () => {
   expect(countNotices()).toBe(0)
   expect((await answerSignIn(cms, person, answer)).code).toBe('invalid_code')
   expect(countNotices()).toBe(1)
+})
+
+test('tells the person about a lock when other requests take up the last tries', async () => {
+  const { person } = await createPersonWithPasskey()
+  const { token } = await startSignIn(cms, person)
+  await updateAccount(cms.payload, {
+    userKey: `admins:${person.id}`,
+    data: { failures: 10 },
+  })
+  const body = { token, method: 'email', code: WRONG_CODE }
+  const replies = [
+    await cms.call('/mfa/login/verify', { body }),
+    await cms.call('/mfa/login/verify', { body }),
+  ]
+  expect(replies.map(({ code }) => code)).toEqual(['code_locked', 'code_locked'])
+  const notices = cms.mails.filter(
+    ({ to, html }) => to === person.email && String(html).includes('locked'),
+  )
+  expect(notices).toHaveLength(1)
 })

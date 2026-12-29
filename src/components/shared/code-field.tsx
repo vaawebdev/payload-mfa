@@ -6,10 +6,12 @@ const CODE_LENGTH = 6
 export type CodeFieldProps = {
   name: string
   label: string
+  isWrong: boolean
+  describedBy: string
   onComplete: () => void
 }
 
-export const CodeField = ({ name, label, onComplete }: CodeFieldProps) => {
+export const CodeField = ({ name, label, isWrong, describedBy, onComplete }: CodeFieldProps) => {
   const [code, setCode] = useState('')
 
   const change = (value: string) => {
@@ -27,6 +29,8 @@ export const CodeField = ({ name, label, onComplete }: CodeFieldProps) => {
       onChange={(event) => change(event.target.value)}
       inputMode="numeric"
       autoComplete="one-time-code"
+      aria-invalid={isWrong}
+      aria-describedby={describedBy}
       placeholder="000000"
       autoFocus
       required
