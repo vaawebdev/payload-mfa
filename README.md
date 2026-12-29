@@ -106,7 +106,7 @@ import { resetUser } from '@vaawebdev/payload-mfa'
 await resetUser(payload, userId)
 ```
 
-It removes their methods and signs them out. They then sign in with their password and an emailed code.
+It removes their methods and signs them out. They then sign in with their password, and an emailed code unless `required` is `false`.
 
 ## Uninstall
 
