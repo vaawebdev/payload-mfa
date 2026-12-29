@@ -134,3 +134,12 @@ test('treats a login after a failed password reset in the same request like any 
   const login = cms.payload.login({ collection: 'admins', data: { email, password }, context })
   await expect(login).rejects.toThrow('second step')
 })
+
+test('keeps what a hook of the site saves on the user before the sign-in', async () => {
+  const person = await createPerson(cms, { isTracked: true })
+  const cookie = await signIn(cms, person)
+  expect(await getSignedInEmail(cms, cookie)).toBe(person.email)
+
+  const { signInCount } = await cms.payload.findByID({ collection: 'admins', id: person.id })
+  expect(signInCount).toBe(1)
+})

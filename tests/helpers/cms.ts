@@ -94,6 +94,7 @@ export const startCms = async (options: Partial<MfaPluginConfig> = {}): Promise<
           { name: 'blocked', type: 'checkbox' },
           { name: 'isTracked', type: 'checkbox' },
           { name: 'lastSignIn', type: 'date' },
+          { name: 'signInCount', type: 'number', defaultValue: 0 },
         ],
         hooks: {
           beforeLogin: [
@@ -104,6 +105,13 @@ export const startCms = async (options: Partial<MfaPluginConfig> = {}): Promise<
                 req,
               })
               if (blocked || user.collection !== 'admins') throw new Error('blocked')
+              if (!user.isTracked) return
+              await req.payload.update({
+                collection: 'admins',
+                id: user.id,
+                data: { signInCount: user.signInCount + 1 },
+                req,
+              })
             },
           ],
           afterLogin: [

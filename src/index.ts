@@ -9,7 +9,7 @@ import { MfaAccounts } from './collections/mfa-accounts.ts'
 import { MfaChallenges } from './collections/mfa-challenges.ts'
 import { MfaCredentials } from './collections/mfa-credentials.ts'
 import { MfaRecoveryCodes } from './collections/mfa-recovery-codes.ts'
-import { PACKAGE_PATH } from './constants.ts'
+import { COMPONENT_PATHS, PACKAGE_PATH } from './constants.ts'
 import { createEndpoints } from './endpoints/index.ts'
 import { protectCollection } from './protect-collection.ts'
 import { protectUsers } from './protect-users.ts'
@@ -30,6 +30,15 @@ export const mfa = definePlugin<MfaPluginConfig>({
       incomingConfig.collections?.find(({ auth }) => auth)
     const config: Config = {
       ...incomingConfig,
+      admin: {
+        ...incomingConfig.admin,
+        dependencies: {
+          ...incomingConfig.admin?.dependencies,
+          ...Object.fromEntries(
+            COMPONENT_PATHS.map((path) => [path, { path, type: 'component' as const }]),
+          ),
+        },
+      },
       collections: [
         ...(incomingConfig.collections ?? []).map((collection) =>
           collection === users ? cleanUpDeletedUsers(collection) : collection,

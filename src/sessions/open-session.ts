@@ -20,19 +20,25 @@ const createToken = async (req: PayloadRequest, lockedUser: MfaUser) => {
     _strategy: 'local-jwt',
   })
 
-  context[SECOND_STEP_PASSED_CONTEXT] = true
-  for (const hook of collection.hooks.beforeLogin) {
-    user = (await hook({ collection, context, req, user })) || user
-  }
-
   const { sid } = await addSessionToUser({
     collectionConfig: collection,
     payload,
     req,
     user: Object.assign(user, { loginAttempts: 0, lockUntil: null }),
   })
+  const fieldsToSign = getFieldsToSign({
+    collectionConfig: collection,
+    email: user.email,
+    sid,
+    user,
+  })
+
+  context[SECOND_STEP_PASSED_CONTEXT] = true
+  for (const hook of collection.hooks.beforeLogin) {
+    user = (await hook({ collection, context, req, user })) || user
+  }
   const { token } = await jwtSign({
-    fieldsToSign: getFieldsToSign({ collectionConfig: collection, email: user.email, sid, user }),
+    fieldsToSign,
     secret: payload.secret,
     tokenExpiration: collection.auth.tokenExpiration,
   })

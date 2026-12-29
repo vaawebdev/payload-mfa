@@ -84,6 +84,7 @@ People who are signed in stay signed in, so each step applies from their next si
 - The plugin replaces the login view. Your `beforeLogin` and `afterLogin` components still show.
 - Payload upgrades password hashes made by its older versions during sign-in. With this plugin they upgrade only when the password changes.
 - Changing `PAYLOAD_SECRET` breaks authenticator apps and recovery codes. Passkeys keep working.
+- The notice about a changed email address goes out just before the change is saved. If saving then fails, the old address still gets it.
 - The texts are in English only.
 
 ## In production

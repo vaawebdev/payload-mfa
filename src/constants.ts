@@ -4,6 +4,12 @@ export const MFA_CHALLENGES = 'mfa-challenges'
 export const MFA_ACCOUNTS = 'mfa-accounts'
 
 export const PACKAGE_PATH = '@vaawebdev/payload-mfa'
+export const COMPONENT_PATHS = [
+  `${PACKAGE_PATH}/rsc#SignInView`,
+  `${PACKAGE_PATH}/rsc#SecurityField`,
+  `${PACKAGE_PATH}/client#ConfirmOnDialog`,
+  `${PACKAGE_PATH}/client#ConfirmOnEdit`,
+]
 
 export const MINUTE_MS = 60_000
 
@@ -14,6 +20,7 @@ export const MAX_FAILURES = 10
 export const LOCK_MS = 60 * MINUTE_MS
 
 export const LOCK_WAIT_MS = 10_000
+export const NOTICE_WAIT_MS = 3000
 export const LOCK_RETRY_MIN_MS = 10
 export const LOCK_RETRY_MAX_MS = 100
 

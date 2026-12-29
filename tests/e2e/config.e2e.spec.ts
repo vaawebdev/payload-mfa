@@ -7,6 +7,7 @@ type Setup = {
   config?: Partial<Config>
   serverURL?: string
   confirmCollections?: CollectionSlug[]
+  disabled?: boolean
 }
 
 const applyPlugin = async ({ users, config, ...options }: Setup) => {
@@ -55,4 +56,20 @@ test.each<[string, Partial<Config>]>([
 
 test.each(['example.com', 'localhost:3000', ''])('refuses "%s" as serverURL', async (serverURL) => {
   await expect(applyPlugin({ serverURL })).rejects.toThrow('serverURL')
+})
+
+test('keeps its components in the import map while it is disabled', async () => {
+  const collectPaths = (config: Config) => {
+    const json = JSON.stringify([config.admin, config.collections])
+    return new Set(json.match(/@vaawebdev\/payload-mfa\/\w+#\w+/g))
+  }
+  const confirmCollections = ['keys']
+  const collections = [
+    { slug: 'admins', auth: true, fields: [] },
+    { slug: 'keys', fields: [] },
+  ]
+  const setup = { confirmCollections, config: { collections } }
+  const enabled = collectPaths(await applyPlugin(setup))
+  expect(enabled.size).toBeGreaterThan(0)
+  expect(collectPaths(await applyPlugin({ ...setup, disabled: true }))).toEqual(enabled)
 })
