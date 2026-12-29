@@ -44,6 +44,7 @@ export const protectUsers = (
       beforeLogin: [requireSecondStep, ...(collection.hooks?.beforeLogin ?? [])],
       afterLogin: [...(collection.hooks?.afterLogin ?? []), forgetUser],
       afterLogout: [...(collection.hooks?.afterLogout ?? []), lockBeforeLogout],
+      beforeValidate: [protectSignInDetails(options), ...(collection.hooks?.beforeValidate ?? [])],
       beforeChange: [...(collection.hooks?.beforeChange ?? []), protectSignInDetails(options)],
       afterChange: [...(collection.hooks?.afterChange ?? []), notifyOldEmail(options)],
     },

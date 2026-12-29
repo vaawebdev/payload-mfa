@@ -3,6 +3,7 @@ import { addSessionToUser } from 'payload/shared'
 import { SIGNING_IN_CONTEXT } from '../constants.ts'
 import { requireSecondStep } from '../hooks/require-second-step.ts'
 import type { MfaOptions, MfaUser } from '../types.ts'
+import { isLocked } from './assert-not-locked.ts'
 import { assertVerified } from './assert-verified.ts'
 import { getUsersCollection } from './get-users-collection.ts'
 import { rememberConfirmation } from './remember-confirmation.ts'
@@ -25,7 +26,7 @@ const createToken = async (req: PayloadRequest, lockedUser: MfaUser) => {
     collectionConfig: collection,
     payload,
     req,
-    user: Object.assign(user, { loginAttempts: 0, lockUntil: null }),
+    user: isLocked(user) ? user : Object.assign(user, { loginAttempts: 0, lockUntil: null }),
   })
   const fieldsToSign = getFieldsToSign({
     collectionConfig: collection,

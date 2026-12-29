@@ -79,3 +79,13 @@ test('accepts each passkey answer to a second step once', async () => {
     expect((await cms.call(path, { cookie, body })).code).toBe('challenge_expired')
   }
 })
+
+test('signs in while wrong passwords lock the account, and keeps the lock', async () => {
+  const person = await createPerson(cms)
+  const { device } = await addPasskey(cms, person, await signIn(cms, person))
+  const lockUntil = new Date(Date.now() + 60_000).toISOString()
+  await cms.payload.db.updateOne({ collection: 'admins', id: person.id, data: { lockUntil } })
+
+  expect((await signInWithPasskey(cms, device)).reply.cookie).toBeDefined()
+  expect((await startSignIn(cms, person)).token).toBeUndefined()
+})

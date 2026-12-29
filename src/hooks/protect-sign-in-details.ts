@@ -1,4 +1,4 @@
-import type { CollectionBeforeChangeHook } from 'payload'
+import type { CollectionBeforeValidateHook } from 'payload'
 import { endUnfinishedSignIns } from '../challenges/end-unfinished-sign-ins.ts'
 import { SIGN_IN_FIELDS, SIGNING_IN_CONTEXT } from '../constants.ts'
 import { lockUser } from '../sessions/lock-user.ts'
@@ -7,12 +7,12 @@ import { requireConfirmation } from '../sessions/require-confirmation.ts'
 import type { MfaOptions } from '../types.ts'
 
 export const protectSignInDetails =
-  (options: MfaOptions): CollectionBeforeChangeHook =>
-  async ({ data, operation, originalDoc, req }) => {
-    if (operation !== 'update') return data
+  (options: MfaOptions): CollectionBeforeValidateHook =>
+  async ({ data = {}, operation, originalDoc, req }) => {
+    if (operation !== 'update' || !originalDoc) return data
 
     const isChanged = (name: string) =>
-      data[name] !== undefined && (data[name] || null) !== (originalDoc?.[name] || null)
+      data[name] !== undefined && (data[name] || null) !== (originalDoc[name] || null)
     const hasNewApiKey = data.apiKey !== undefined
     if (!hasNewApiKey && !SIGN_IN_FIELDS.some(isChanged)) return data
 

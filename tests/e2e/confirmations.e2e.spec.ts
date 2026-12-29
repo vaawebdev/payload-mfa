@@ -321,3 +321,16 @@ test('does not mark a user as changed by signing in or confirming', async () => 
   expect(after.updatedAt).toBe(before.updatedAt)
   expect(after.loginAttempts).toBe(before.loginAttempts)
 })
+
+test('asks to confirm a new password that a hook of the site hides', async () => {
+  const { beforeChange } = cms.payload.collections.admins.config.hooks
+  beforeChange.unshift(({ data: { password: _, ...data } }) => data)
+  const body = { password: 'second-password' }
+  const { code } = await cms.call(`/admins/${person.id}`, { method: 'PATCH', cookie, body })
+  beforeChange.shift()
+
+  expect(code).toBe('confirm_required')
+  expect((await cms.call('/mfa/login', { body: { ...body, email: person.email } })).status).toBe(
+    401,
+  )
+})
