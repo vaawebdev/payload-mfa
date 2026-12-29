@@ -6,11 +6,13 @@ export const redeemEmailCode = async (
   payload: Payload,
   userId: string,
   code: string,
+  email: string,
 ): Promise<boolean> => {
   const codeHash = hashCode({
     payloadSecret: payload.secret,
     label: 'mfa:email-code',
     userId,
+    email,
     code,
   })
   const redeemed = await updateAccount(payload, {

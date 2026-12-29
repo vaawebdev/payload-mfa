@@ -27,7 +27,7 @@ export const verifyCode = async (
   { userId, email, method, code }: VerifyCodeInput,
 ): Promise<boolean> => {
   const { failures } = await countCodeAttempt(payload, userId)
-  if (await redeemers[method](payload, userId, code)) {
+  if (await redeemers[method](payload, userId, code, email)) {
     await updateAccount(payload, { userId, data: { failures: 0, lockedUntil: null } })
     return true
   }

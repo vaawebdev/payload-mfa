@@ -2,12 +2,18 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { randomUUID } from 'node:crypto'
 import { afterEach, beforeAll, expect, test, vi } from 'vitest'
 import { resetUser } from '../../src'
-import { MFA_CHALLENGES, MFA_CREDENTIALS, MFA_RECOVERY_CODES } from '../../src/constants'
+import {
+  MFA_ACCOUNTS,
+  MFA_CHALLENGES,
+  MFA_CREDENTIALS,
+  MFA_RECOVERY_CODES,
+} from '../../src/constants'
 import { createAuthenticator } from '../helpers/authenticator'
 import { countCodeAttempt } from '../../src/methods/count-code-attempt'
 import { startCms, type Cms } from '../helpers/cms'
 import {
   addPasskey,
+  answerSignIn,
   confirm,
   createPerson,
   getEmailedCode,
@@ -169,4 +175,27 @@ test('keeps the last passkey when its recovery codes cannot be removed', async (
   const route = `/mfa/credentials/${status.credentials[0]!.id}`
   expect((await cms.call(route, { method: 'DELETE', cookie })).status).toBe(500)
   expect((await signInWithPasskey(cms, device)).reply.cookie).toBeDefined()
+})
+
+test('refuses a code sent to the old address when the email changes meanwhile', async () => {
+  const person = await createPerson(cms)
+  const newPerson = { ...person, email: `new-${person.email}` }
+  const { db } = cms.payload
+  const updateOne = db.updateOne.bind(db)
+  let isChanged = false
+  vi.spyOn(db, 'updateOne').mockImplementation(async (args) => {
+    if (!isChanged && args.collection === MFA_ACCOUNTS && args.data.emailCodeHash) {
+      isChanged = true
+      const data = { email: newPerson.email }
+      await cms.payload.update({ collection: 'admins', id: person.id, data })
+    }
+    return updateOne(args)
+  })
+  await startSignIn(cms, person)
+  expect(isChanged).toBe(true)
+
+  const code = getEmailedCode(cms, person.email)
+  expect(code).toHaveLength(6)
+  const reply = await answerSignIn(cms, newPerson, { method: 'email', code })
+  expect(reply.code).toBe('invalid_code')
 })

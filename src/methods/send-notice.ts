@@ -1,4 +1,5 @@
 import { setTimeout as wait } from 'node:timers/promises'
+import { after } from 'next/server.js'
 import type { Payload } from 'payload'
 import { NOT_YOU_ADVICE, NOTICE_WAIT_MS } from '../constants.ts'
 import type { MfaNoticeEmail, MfaOptions } from '../types.ts'
@@ -25,10 +26,20 @@ const send = async (
   }
 }
 
+const keepRunning = (task: Promise<void>): void => {
+  try {
+    after(task)
+  } catch {
+    return
+  }
+}
+
 export const sendNotice = async (
   payload: Payload,
   options: MfaOptions,
   input: SendNoticeInput,
 ): Promise<void> => {
-  await Promise.race([send(payload, options, input), wait(NOTICE_WAIT_MS)])
+  const notice = send(payload, options, input)
+  keepRunning(notice)
+  await Promise.race([notice, wait(NOTICE_WAIT_MS)])
 }

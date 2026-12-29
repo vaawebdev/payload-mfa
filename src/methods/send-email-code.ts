@@ -28,6 +28,7 @@ export const sendEmailCode = async (
     payloadSecret: payload.secret,
     label: 'mfa:email-code',
     userId,
+    email,
     code,
   })
   const claimed = await updateAccount(payload, {
