@@ -23,9 +23,8 @@ export const credentialOptions = createEndpoint({
   path: '/mfa/credentials/options',
   readBody: readCredentialKind,
   run: async ({ req, options, body: { kind } }) => {
-    const { payload } = req
     const { userKey, email } = getSession(req)
-    const credentials = await getCredentials(payload, userKey)
+    const credentials = await getCredentials(req, userKey)
     assertCanAddCredential(credentials)
     const registrationOptions = await generateRegistrationOptions({
       rpName: options.name,

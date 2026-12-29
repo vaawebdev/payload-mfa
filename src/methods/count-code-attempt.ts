@@ -2,7 +2,6 @@ import type { Payload } from 'payload'
 import { LOCK_MS, MAX_FAILURES } from '../constants.ts'
 import { MfaError } from '../mfa-error.ts'
 import type { MfaAccount, UserKey } from '../types.ts'
-import { getAccount } from './get-account.ts'
 import { updateAccount } from './update-account.ts'
 
 const locked = () =>
@@ -10,7 +9,6 @@ const locked = () =>
 
 export const countCodeAttempt = async (payload: Payload, userKey: UserKey): Promise<MfaAccount> => {
   const now = new Date()
-  await getAccount(payload, userKey)
   const account = await updateAccount(payload, {
     userKey,
     data: { failures: { $inc: 1 } },

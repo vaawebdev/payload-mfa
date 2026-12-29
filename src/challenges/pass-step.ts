@@ -1,12 +1,14 @@
 import type { AuthenticationResponseJSON } from '@simplewebauthn/server'
-import type { Payload } from 'payload'
-import { MfaError } from '../mfa-error.ts'
-import type { MfaChallenge, MfaMethod, MfaOptions, UserKey } from '../types.ts'
+import type { PayloadRequest } from 'payload'
 import { getCredentials } from '../methods/get-credentials.ts'
 import { getStatus } from '../methods/get-status.ts'
 import { listMethods } from '../methods/list-methods.ts'
-import { verifyCode } from '../methods/verify-code.ts'
+import { redeemCode } from '../methods/redeem-code.ts'
 import { verifyPasskey } from '../methods/verify-passkey.ts'
+import { MfaError } from '../mfa-error.ts'
+import { toUserKey } from '../sessions/user-key.ts'
+import type { MfaChallenge, MfaMethod, MfaOptions, MfaUser } from '../types.ts'
+import { finishChallenge } from './finish-challenge.ts'
 
 export type StepAnswer =
   | { method: 'passkey'; credential: AuthenticationResponseJSON }
@@ -14,8 +16,7 @@ export type StepAnswer =
 
 export type PassStepInput = {
   challenge: MfaChallenge
-  userKey: UserKey
-  email: string
+  user: MfaUser
   answer: StepAnswer
 }
 
@@ -26,17 +27,17 @@ const WRONG_CODE_MESSAGES = {
 }
 
 const checkPasskey = async (
-  payload: Payload,
+  req: PayloadRequest,
   options: MfaOptions,
-  { challenge, userKey }: PassStepInput,
+  { challenge, user }: PassStepInput,
   response: AuthenticationResponseJSON,
 ) => {
-  const credentials = await getCredentials(payload, userKey)
+  const credentials = await getCredentials(req, toUserKey(req.payload, user.id))
   const credential = credentials.find(({ credentialId }) => credentialId === response.id)
   const isValid =
     credential &&
     challenge.webauthnChallenge &&
-    (await verifyPasskey(payload, options, {
+    (await verifyPasskey(req, options, {
       response,
       challenge: challenge.webauthnChallenge,
       credential,
@@ -46,19 +47,21 @@ const checkPasskey = async (
 }
 
 export const passStep = async (
-  payload: Payload,
+  req: PayloadRequest,
   options: MfaOptions,
   input: PassStepInput,
 ): Promise<void> => {
-  const { userKey, email, answer } = input
-  const methods = listMethods(await getStatus(payload, userKey))
+  const { challenge, user, answer } = input
+  const userKey = toUserKey(req.payload, user.id)
+  await finishChallenge(req, challenge)
+  const methods = listMethods(await getStatus(req, userKey))
   if (!methods.includes(answer.method)) {
     throw new MfaError('method_unavailable', 'Use another way to verify.')
   }
 
   if (answer.method === 'passkey') {
-    await checkPasskey(payload, options, input, answer.credential)
-  } else if (!(await verifyCode(payload, options, { userKey, email, ...answer }))) {
+    await checkPasskey(req, options, input, answer.credential)
+  } else if (!(await redeemCode(req, { userKey, email: user.email, ...answer }))) {
     throw new MfaError('invalid_code', WRONG_CODE_MESSAGES[answer.method])
   }
 }

@@ -1,7 +1,12 @@
 import { afterEach, beforeAll, expect, test, vi } from 'vitest'
-import { MFA_RECOVERY_CODES } from '../../src/constants'
 import { startCms, type Cms } from '../helpers/cms'
-import { addPasskey, confirm, createPerson, getSignedInEmail } from '../helpers/people'
+import {
+  addPasskey,
+  confirm,
+  createPerson,
+  getSignedInEmail,
+  runAfterPasswordCheck,
+} from '../helpers/people'
 
 let cms: Cms
 
@@ -12,19 +17,6 @@ beforeAll(async () => {
 afterEach(() => {
   vi.restoreAllMocks()
 })
-
-const runAfterStatus = (task: () => Promise<unknown>) => {
-  const { db } = cms.payload
-  const count = db.count.bind(db)
-  let isDone = false
-  vi.spyOn(db, 'count').mockImplementation(async (args) => {
-    const result = await count(args)
-    if (isDone || args.collection !== MFA_RECOVERY_CODES) return result
-    isDone = true
-    await task()
-    return result
-  })
-}
 
 const signInWithPassword = async (email: string, password: string) =>
   (await cms.call('/mfa/login', { body: { email, password } })).cookie
@@ -70,14 +62,16 @@ test('still refuses the built-in login', async () => {
 test('refuses only a password when a method is added during the sign-in', async () => {
   const person = await createPerson(cms)
   const cookie = await signInWithPassword(person.email, person.password)
-  runAfterStatus(() => addPasskey(cms, person, cookie!))
+  runAfterPasswordCheck(cms, () => addPasskey(cms, person, cookie!))
   expect(await signInWithPassword(person.email, person.password)).toBeUndefined()
 })
 
 test('refuses a sign-in when wrong passwords lock the account meanwhile', async () => {
   const { id, email, password } = await createPerson(cms)
   const lockUntil = new Date(Date.now() + 60_000).toISOString()
-  runAfterStatus(() => cms.payload.db.updateOne({ collection: 'admins', id, data: { lockUntil } }))
+  runAfterPasswordCheck(cms, () =>
+    cms.payload.db.updateOne({ collection: 'admins', id, data: { lockUntil } }),
+  )
   expect(await signInWithPassword(email, password)).toBeUndefined()
   const user = await cms.payload.db.findOne<{ id: number; lockUntil: string }>({
     collection: 'admins',

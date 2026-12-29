@@ -1,3 +1,4 @@
+import { TOTP } from 'otpauth'
 import { beforeAll, expect, test, vi } from 'vitest'
 import { startCms, type Cms } from '../helpers/cms'
 import {
@@ -105,4 +106,35 @@ test('sends a new code for a sign-in, but not after five wrong ones', async () =
   vi.useRealTimers()
 
   expect((await answerSignIn(cms, person, { method: 'email', code: newCode })).cookie).toBeDefined()
+})
+
+test('does not finish an expired authenticator setup with a newer token', async () => {
+  const person = await createPerson(cms)
+  const cookie = await signIn(cms, person)
+  const { data: setup } = await cms.call('/mfa/totp/setup', { cookie })
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 11 * 60_000 })
+  try {
+    await confirm(cms, person, cookie)
+    const body = { kind: 'passkey' }
+    const { token } = (await cms.call('/mfa/credentials/options', { cookie, body })).data
+    expect(token).toBeDefined()
+
+    const code = new TOTP({ secret: setup.secret }).generate()
+    const reply = await cms.call('/mfa/totp', { cookie, body: { token, code } })
+    expect(reply.code).toBe('challenge_expired')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('tells the person when ten wrong codes lock their codes', async () => {
+  const { person } = await createPersonWithPasskey()
+  const countNotices = () =>
+    cms.mails.filter(({ to, html }) => to === person.email && String(html).includes('locked'))
+      .length
+  const answer = { method: 'recovery', code: WRONG_CODE }
+  for (let attempt = 0; attempt < 9; attempt += 1) await answerSignIn(cms, person, answer)
+  expect(countNotices()).toBe(0)
+  expect((await answerSignIn(cms, person, answer)).code).toBe('invalid_code')
+  expect(countNotices()).toBe(1)
 })

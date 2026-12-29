@@ -1,34 +1,25 @@
 import { commitTransaction, initTransaction, killTransaction, type PayloadRequest } from 'payload'
 import type { MfaUser, UserKey } from '../types.ts'
-import { findVerifiedUser } from './find-user.ts'
+import { findUser } from './find-user.ts'
 import { lockAccount } from './lock-account.ts'
 import { lockUser } from './lock-user.ts'
-import { readUserId } from './user-key.ts'
 import { retryOnConflict } from './retry-on-conflict.ts'
+import { readUserId } from './user-key.ts'
 
-const lockRows = async (req: PayloadRequest, userKey: UserKey): Promise<void> => {
-  await lockUser(req, { id: { equals: readUserId(req.payload, userKey) } })
-  await lockAccount(req, userKey)
-}
-
-export const runWithLockedUser = async <Output>(
+export const runWithLockedUser = <Output>(
   req: PayloadRequest,
   userKey: UserKey,
   task: (user: MfaUser) => Promise<Output>,
-  find = findVerifiedUser,
 ): Promise<Output> => {
-  const runLocked = async () => {
-    await lockRows(req, userKey)
-    return task(await find(req.payload, userKey, req))
-  }
-  if (req.transactionID) return runLocked()
-
-  const { user } = req
+  const signedInUser = req.user
   return retryOnConflict(async () => {
-    req.user = user
+    req.user = signedInUser
     try {
       await initTransaction(req)
-      const output = await runLocked()
+      await lockUser(req, { id: { equals: readUserId(req.payload, userKey) } })
+      const user = await findUser(req, userKey)
+      await lockAccount(req, userKey)
+      const output = await task(user)
       await commitTransaction(req)
       return output
     } catch (error) {

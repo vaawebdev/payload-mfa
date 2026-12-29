@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { TOTP } from 'otpauth'
+import { vi } from 'vitest'
 import { createAuthenticator, type Authenticator, type PasskeyAnswerOptions } from './authenticator'
 import type { Cms, Reply } from './cms'
 
@@ -98,3 +99,14 @@ export const addAuthenticatorApp = async (
 }
 
 export const getNextCode = (totp: TOTP): string => totp.generate({ timestamp: Date.now() + 30_000 })
+
+export const runAfterPasswordCheck = ({ payload }: Cms, task: () => Promise<unknown>): void => {
+  const login = payload.login.bind(payload)
+  vi.spyOn(payload, 'login').mockImplementationOnce(async (args) => {
+    try {
+      return await login(args)
+    } finally {
+      await task()
+    }
+  })
+}

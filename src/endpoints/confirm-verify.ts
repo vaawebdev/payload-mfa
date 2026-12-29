@@ -1,6 +1,6 @@
 import { attemptChallenge } from '../challenges/attempt-challenge.ts'
-import { finishChallenge } from '../challenges/finish-challenge.ts'
 import { passStep } from '../challenges/pass-step.ts'
+import { withCodeLimit } from '../methods/with-code-limit.ts'
 import { getSession } from '../sessions/get-session.ts'
 import { rememberConfirmation } from '../sessions/remember-confirmation.ts'
 import { runWithLockedUser } from '../sessions/run-with-locked-user.ts'
@@ -14,17 +14,18 @@ export const confirmVerify = createEndpoint({
   run: async ({ req, options, body }) => {
     const { payload } = req
     const session = getSession(req)
-    const { userKey, email } = session
+    const { userKey } = session
     const challenge = await attemptChallenge(payload, {
       token: body.token,
       purpose: 'confirm',
       userKey,
     })
-    await passStep(payload, options, { challenge, userKey, email, answer: body })
-    const cookie = await runWithLockedUser(req, userKey, async () => {
-      await finishChallenge(req, challenge)
-      return rememberConfirmation(req, options, session)
-    })
+    const cookie = await withCodeLimit(payload, options, { userKey, method: body.method }, () =>
+      runWithLockedUser(req, userKey, async (user) => {
+        await passStep(req, options, { challenge, user, answer: body })
+        return rememberConfirmation(req, options, session)
+      }),
+    )
     return Response.json({ ok: true }, { headers: { 'Set-Cookie': cookie } })
   },
 })

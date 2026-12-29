@@ -1,18 +1,15 @@
 import { verifyRegistrationResponse } from '@simplewebauthn/server'
 import { attemptChallenge } from '../challenges/attempt-challenge.ts'
 import { challengeExpired } from '../challenges/challenge-expired.ts'
-import { cancelOpenSteps } from '../challenges/cancel-open-steps.ts'
 import { finishChallenge } from '../challenges/finish-challenge.ts'
 import { assertCanAddCredential } from '../methods/assert-can-add-credential.ts'
+import { changeMethods } from '../methods/change-methods.ts'
 import { ensureRecoveryCodes } from '../methods/ensure-recovery-codes.ts'
 import { getCredentials } from '../methods/get-credentials.ts'
-import { getStatus } from '../methods/get-status.ts'
 import { pickCredentialName } from '../methods/pick-credential-name.ts'
-import { sendNotice } from '../methods/send-notice.ts'
 import { MFA_CREDENTIALS } from '../constants.ts'
 import { MfaError } from '../mfa-error.ts'
 import { getSession } from '../sessions/get-session.ts'
-import { runWithLockedUser } from '../sessions/run-with-locked-user.ts'
 import { createEndpoint } from './create-endpoint.ts'
 import { readCredentialCreate } from './request-bodies.ts'
 
@@ -22,11 +19,10 @@ export const credentialCreate = createEndpoint({
   readBody: readCredentialCreate,
   run: async ({ req, options, body }) => {
     const { payload } = req
-    const { userKey, email } = getSession(req)
     const challenge = await attemptChallenge(payload, {
       token: body.token,
       purpose: 'register',
-      userKey,
+      userKey: getSession(req).userKey,
     })
     const { credentialKind: kind, webauthnChallenge } = challenge
     if (!kind || !webauthnChallenge) throw challengeExpired()
@@ -47,12 +43,11 @@ export const credentialCreate = createEndpoint({
     }
 
     const { credential, aaguid } = verification.registrationInfo
-    const { name, recoveryCodes } = await runWithLockedUser(req, userKey, async () => {
-      const credentials = await getCredentials(payload, userKey, req)
+    return changeMethods(req, options, async (userKey) => {
+      await finishChallenge(req, challenge)
+      const credentials = await getCredentials(req, userKey)
       assertCanAddCredential(credentials)
       const name = pickCredentialName({ kind, aaguid, credentials })
-      await finishChallenge(req, challenge)
-      await cancelOpenSteps(req, userKey)
       await payload.db.create({
         collection: MFA_CREDENTIALS,
         data: {
@@ -67,13 +62,13 @@ export const credentialCreate = createEndpoint({
         },
         req,
       })
-      return { name, recoveryCodes: await ensureRecoveryCodes(req, userKey) }
+      return {
+        recoveryCodes: await ensureRecoveryCodes(req, userKey),
+        notice: {
+          title: kind === 'passkey' ? 'Passkey added' : 'Security key added',
+          message: `"${name}" can now be used to sign in to your account.`,
+        },
+      }
     })
-    await sendNotice(payload, options, {
-      email,
-      title: kind === 'passkey' ? 'Passkey added' : 'Security key added',
-      message: `"${name}" can now be used to sign in to your account.`,
-    })
-    return { status: await getStatus(payload, userKey), recoveryCodes }
   },
 })

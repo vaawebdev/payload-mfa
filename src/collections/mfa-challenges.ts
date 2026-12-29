@@ -11,6 +11,7 @@ export const MfaChallenges = privateCollection(MFA_CHALLENGES, [
   },
   { name: 'userKey', type: 'text', index: true },
   { name: 'webauthnChallenge', type: 'text' },
+  { name: 'totpSecret', type: 'text' },
   { name: 'credentialKind', type: 'select', options: ['passkey', 'security_key'] },
   { name: 'attempts', type: 'number', required: true, defaultValue: 0 },
   { name: 'used', type: 'checkbox', required: true, defaultValue: false },

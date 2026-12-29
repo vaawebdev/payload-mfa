@@ -2,7 +2,7 @@ import {
   verifyAuthenticationResponse,
   type AuthenticationResponseJSON,
 } from '@simplewebauthn/server'
-import type { Payload } from 'payload'
+import type { PayloadRequest } from 'payload'
 import { MFA_CREDENTIALS } from '../constants.ts'
 import type { MfaCredential, MfaOptions } from '../types.ts'
 
@@ -14,10 +14,11 @@ export type VerifyPasskeyInput = {
 }
 
 export const verifyPasskey = async (
-  payload: Payload,
+  req: PayloadRequest,
   options: MfaOptions,
   { response, challenge, credential, isOnlyFactor }: VerifyPasskeyInput,
 ): Promise<boolean> => {
+  const { payload } = req
   const { origin, hostname } = new URL(options.serverURL)
   const verification = await verifyAuthenticationResponse({
     response,
@@ -43,6 +44,7 @@ export const verifyPasskey = async (
       counter: verification.authenticationInfo.newCounter,
       lastUsedAt: new Date().toISOString(),
     },
+    req,
   })
   return true
 }

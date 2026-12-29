@@ -1,15 +1,16 @@
 import { generatePayloadCookie, getFieldsToSign, jwtSign, type PayloadRequest } from 'payload'
 import { addSessionToUser } from 'payload/shared'
-import { SECOND_STEP_PASSED_CONTEXT } from '../constants.ts'
-import type { MfaOptions, MfaUser, UserKey } from '../types.ts'
+import { SIGNING_IN_CONTEXT } from '../constants.ts'
+import { requireSecondStep } from '../hooks/require-second-step.ts'
+import type { MfaOptions, MfaUser } from '../types.ts'
+import { assertVerified } from './assert-verified.ts'
 import { getUsersCollection } from './get-users-collection.ts'
 import { rememberConfirmation } from './remember-confirmation.ts'
-import { runWithLockedUser } from './run-with-locked-user.ts'
+import { toUserKey } from './user-key.ts'
 
-export type OpenSessionInput = {
-  userKey: UserKey
+export type StartSessionInput = {
+  user: MfaUser
   passedSecondStep: boolean
-  checkUser: (user: MfaUser) => Promise<void> | void
 }
 
 const createToken = async (req: PayloadRequest, lockedUser: MfaUser) => {
@@ -33,8 +34,9 @@ const createToken = async (req: PayloadRequest, lockedUser: MfaUser) => {
     user,
   })
 
-  req.context[SECOND_STEP_PASSED_CONTEXT] = true
-  for (const hook of collection.hooks.beforeLogin) {
+  req.context[SIGNING_IN_CONTEXT] = true
+  const siteHooks = collection.hooks.beforeLogin.filter((hook) => hook !== requireSecondStep)
+  for (const hook of siteHooks) {
     user = (await hook({ collection, context: req.context, req, user })) || user
   }
   const { token } = await jwtSign({
@@ -50,24 +52,24 @@ const createToken = async (req: PayloadRequest, lockedUser: MfaUser) => {
   return { token, sessionId: sid }
 }
 
-export const openSession = async (
+export const startSession = async (
   req: PayloadRequest,
   options: MfaOptions,
-  { userKey, passedSecondStep, checkUser }: OpenSessionInput,
+  { user, passedSecondStep }: StartSessionInput,
 ): Promise<Response> => {
-  const { config } = req.payload
-  const cookies = await runWithLockedUser(req, userKey, async (user) => {
-    await checkUser(user)
-    const { token, sessionId } = await createToken(req, user)
-    const sessionCookie = generatePayloadCookie({
-      collectionAuthConfig: getUsersCollection(req.payload).auth,
-      cookiePrefix: config.cookiePrefix,
-      token,
-    })
-    if (!passedSecondStep || !sessionId) return [sessionCookie]
-    return [sessionCookie, await rememberConfirmation(req, options, { userKey, sessionId })]
-  })
+  const { payload } = req
+  assertVerified(payload, user)
+  const userKey = toUserKey(payload, user.id)
+  const { token, sessionId } = await createToken(req, user)
   const headers = new Headers()
-  for (const cookie of cookies) headers.append('Set-Cookie', cookie)
+  const sessionCookie = generatePayloadCookie({
+    collectionAuthConfig: getUsersCollection(payload).auth,
+    cookiePrefix: payload.config.cookiePrefix,
+    token,
+  })
+  headers.append('Set-Cookie', sessionCookie)
+  if (passedSecondStep && sessionId) {
+    headers.append('Set-Cookie', await rememberConfirmation(req, options, { userKey, sessionId }))
+  }
   return Response.json({ ok: true }, { headers })
 }

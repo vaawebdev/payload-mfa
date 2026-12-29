@@ -3,7 +3,10 @@ import { MFA_CHALLENGES } from '../constants.ts'
 import { updateAccount } from '../methods/update-account.ts'
 import type { UserKey } from '../types.ts'
 
-export const cancelPendingSteps = async (req: PayloadRequest, userKey: UserKey): Promise<void> => {
+export const endUnfinishedSignIns = async (
+  req: PayloadRequest,
+  userKey: UserKey,
+): Promise<void> => {
   const isOwnChange = req.user && `${req.user.collection}:${req.user.id}` === userKey
   await req.payload.db.deleteMany({
     collection: MFA_CHALLENGES,

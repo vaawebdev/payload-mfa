@@ -1,13 +1,14 @@
-import type { Payload } from 'payload'
+import type { PayloadRequest } from 'payload'
 import { hashCode } from '../crypto/hash-code.ts'
 import { MFA_RECOVERY_CODES } from '../constants.ts'
 import type { UserKey } from '../types.ts'
 
 export const redeemRecoveryCode = async (
-  payload: Payload,
+  req: PayloadRequest,
   userKey: UserKey,
   code: string,
 ): Promise<boolean> => {
+  const { payload } = req
   const codeHash = hashCode({
     payloadSecret: payload.secret,
     label: 'mfa:recovery-code',
@@ -23,6 +24,7 @@ export const redeemRecoveryCode = async (
     },
     data: { used: true },
     options: { atomic: true },
+    req,
   })
   return redeemed !== null
 }

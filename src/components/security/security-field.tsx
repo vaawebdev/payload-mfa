@@ -31,7 +31,7 @@ export const SecurityField = async ({
       <ConfirmOnEdit isEveryChange={isEveryChange} />
       {isOwnPage && (
         <SecuritySection
-          initialStatus={await getStatus(payload, toUserKey(payload, id))}
+          initialStatus={await getStatus(req, toUserKey(payload, id))}
           isRequired={isRequired}
         />
       )}

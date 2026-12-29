@@ -56,6 +56,7 @@ export type MfaChallenge = {
   purpose: MfaChallengePurpose
   userKey?: UserKey | null
   webauthnChallenge?: string | null
+  totpSecret?: string | null
   credentialKind?: MfaCredentialKind | null
   attempts: number
   used: boolean
@@ -79,7 +80,6 @@ export type MfaAccount = {
   id: string
   userKey: UserKey
   totpSecret?: string | null
-  totpPendingSecret?: string | null
   totpLastStep: number
   emailCodeHash?: string | null
   emailCodeExpiresAt?: string | null

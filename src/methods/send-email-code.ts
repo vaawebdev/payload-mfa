@@ -4,7 +4,7 @@ import { hashCode } from '../crypto/hash-code.ts'
 import { EMAIL_CODE_COOLDOWN_MS, EMAIL_CODE_MINUTES, MINUTE_MS } from '../constants.ts'
 import { MfaError } from '../mfa-error.ts'
 import type { MfaOptions, UserKey } from '../types.ts'
-import { getAccount } from './get-account.ts'
+import { findAccount } from './find-account.ts'
 import { logEmailFailure } from './log-email-failure.ts'
 import { updateAccount } from './update-account.ts'
 
@@ -21,7 +21,6 @@ export const sendEmailCode = async (
   options: MfaOptions,
   { userKey, email }: SendEmailCodeInput,
 ): Promise<number> => {
-  const account = await getAccount(payload, userKey)
   const code = String(randomInt(1_000_000)).padStart(6, '0')
   const sentAt = new Date()
   const emailCodeHash = hashCode({
@@ -49,7 +48,10 @@ export const sendEmailCode = async (
       ],
     },
   })
-  if (!claimed) return getSecondsLeft(account.emailCodeSentAt ?? sentAt.toISOString())
+  if (!claimed) {
+    const account = await findAccount(payload, userKey)
+    return getSecondsLeft(account?.emailCodeSentAt ?? sentAt.toISOString())
+  }
 
   try {
     const { subject, html } = await options.generateCodeEmail({ code, minutes: EMAIL_CODE_MINUTES })

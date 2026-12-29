@@ -15,7 +15,7 @@ export const userReset = createEndpoint({
     const { userKey, email } = getSession(req)
     const notAllowed = new MfaError('not_allowed', 'You cannot reset this user.', 403)
     if (!(await options.canResetUser?.({ req }))) throw notAllowed
-    const user = await findUser(payload, toUserKey(payload, String(routeParams?.id)))
+    const user = await findUser(req, toUserKey(payload, String(routeParams?.id)))
     if (toUserKey(payload, user.id) === userKey) throw notAllowed
     await requireConfirmation(req, options)
     await resetUser(payload, user.id)

@@ -1,13 +1,12 @@
-import type { Payload, PayloadRequest } from 'payload'
+import type { PayloadRequest } from 'payload'
 import { MFA_CREDENTIALS } from '../constants.ts'
 import type { MfaCredential, UserKey } from '../types.ts'
 
 export const getCredentials = async (
-  payload: Payload,
+  req: PayloadRequest,
   userKey: UserKey,
-  req?: PayloadRequest,
 ): Promise<MfaCredential[]> => {
-  const { docs } = await payload.db.find<MfaCredential>({
+  const { docs } = await req.payload.db.find<MfaCredential>({
     collection: MFA_CREDENTIALS,
     where: { userKey: { equals: userKey } },
     sort: 'createdAt',

@@ -1,10 +1,11 @@
 import { attemptChallenge } from '../challenges/attempt-challenge.ts'
 import { challengeExpired } from '../challenges/challenge-expired.ts'
-import { finishChallenge } from '../challenges/finish-challenge.ts'
 import { passStep } from '../challenges/pass-step.ts'
+import { withCodeLimit } from '../methods/with-code-limit.ts'
 import { assertNotLocked } from '../sessions/assert-not-locked.ts'
-import { findVerifiedUser } from '../sessions/find-user.ts'
-import { openSession } from '../sessions/open-session.ts'
+import { findUser } from '../sessions/find-user.ts'
+import { runWithLockedUser } from '../sessions/run-with-locked-user.ts'
+import { startSession } from '../sessions/start-session.ts'
 import { createEndpoint } from './create-endpoint.ts'
 import { readStep } from './request-bodies.ts'
 
@@ -17,16 +18,13 @@ export const loginVerify = createEndpoint({
     const challenge = await attemptChallenge(payload, { token: body.token, purpose: 'sign_in' })
     const { userKey } = challenge
     if (!userKey) throw challengeExpired()
-    const user = await findVerifiedUser(payload, userKey)
-    assertNotLocked(user)
-    await passStep(payload, options, { challenge, userKey, email: user.email, answer: body })
-    return openSession(req, options, {
-      userKey,
-      passedSecondStep: true,
-      checkUser: async (lockedUser) => {
-        assertNotLocked(lockedUser)
-        await finishChallenge(req, challenge)
-      },
-    })
+    assertNotLocked(await findUser(req, userKey))
+    return withCodeLimit(payload, options, { userKey, method: body.method }, () =>
+      runWithLockedUser(req, userKey, async (user) => {
+        assertNotLocked(user)
+        await passStep(req, options, { challenge, user, answer: body })
+        return startSession(req, options, { user, passedSecondStep: true })
+      }),
+    )
   },
 })

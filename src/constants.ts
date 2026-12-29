@@ -45,7 +45,6 @@ export const CREDENTIAL_NAME_MAX_LENGTH = 64
 
 export const PASSWORD_RESET_CONTEXT = 'mfaPasswordReset'
 export const SIGNING_IN_CONTEXT = 'mfaSigningIn'
-export const SECOND_STEP_PASSED_CONTEXT = 'mfaSecondStepPassed'
 export const SIGN_IN_FIELDS = ['email', 'password', 'enableAPIKey', 'apiKey', '_verified']
 export const RESET_LINK_FIELDS = ['resetPasswordToken', 'resetPasswordExpiration']
 export const DELETE_MANY_DIALOG = 'confirm-delete-many-docs'

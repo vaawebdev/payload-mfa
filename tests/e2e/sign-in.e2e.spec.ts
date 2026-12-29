@@ -178,3 +178,21 @@ test('keeps the lists of a user when they reset their password', async () => {
   const user = await cms.payload.findByID({ collection: 'admins', id: person.id })
   expect(user).toMatchObject({ links: [{ url: 'https://example.test' }] })
 })
+
+test('asks for a second step when a sign-in hook of the site signs in again', async () => {
+  const person = await createPerson(cms)
+  const { afterLogin } = cms.payload.collections.admins.config.hooks
+  const { email, password } = person
+  let isNested = false
+  let nested: unknown
+  afterLogin.push(async ({ req }) => {
+    if (isNested) return
+    isNested = true
+    nested = await req.payload
+      .login({ collection: 'admins', data: { email, password }, req })
+      .catch((error: Error) => error.name)
+  })
+  await signIn(cms, person)
+  afterLogin.pop()
+  expect(nested).toBe('SecondStepRequired')
+})

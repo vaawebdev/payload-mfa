@@ -20,6 +20,7 @@ import {
   createPerson,
   getEmailedCode,
   signIn,
+  runAfterPasswordCheck,
   signInWithPasskey,
   startSignIn,
 } from '../helpers/people'
@@ -35,7 +36,7 @@ afterEach(() => {
 })
 
 const runAfter = (
-  method: 'count' | 'deleteMany' | 'updateOne',
+  method: 'deleteMany' | 'findOne' | 'updateOne',
   slug: string,
   task: () => Promise<unknown>,
 ) => {
@@ -55,7 +56,7 @@ const runAfter = (
 test('refuses a passkey that a reset removes during the sign-in', async () => {
   const person = await createPerson(cms)
   const { device } = await addPasskey(cms, person, await signIn(cms, person))
-  runAfter('updateOne', MFA_CREDENTIALS, () => resetUser(cms.payload, person.id))
+  runAfter('findOne', MFA_CREDENTIALS, () => resetUser(cms.payload, person.id))
 
   const { reply } = await signInWithPasskey(cms, device)
   expect(reply.cookie).toBeUndefined()
@@ -67,7 +68,7 @@ test.each([
   ['email', 'second@example.test'],
 ])('refuses a sign-in when the %s changes right after the check', async (field, value) => {
   const person = await createPerson(cms)
-  runAfter('count', MFA_RECOVERY_CODES, () =>
+  runAfterPasswordCheck(cms, () =>
     cms.payload.update({ collection: 'admins', id: person.id, data: { [field]: value } }),
   )
 
@@ -208,7 +209,7 @@ test('refuses a passkey that its owner removes during the sign-in', async () => 
   const { device, status } = await addPasskey(cms, person, cookie)
   await confirm(cms, person, cookie, device)
   const { token, passkeyOptions } = await startSignIn(cms, person)
-  runAfter('updateOne', MFA_CREDENTIALS, () =>
+  runAfter('updateOne', MFA_CHALLENGES, () =>
     cms.call(`/mfa/credentials/${status.credentials[0]!.id}`, { method: 'DELETE', cookie }),
   )
 
@@ -225,10 +226,11 @@ test('refuses an old recovery code when the codes are replaced during the sign-i
   const cookie = await signIn(cms, person)
   const { device, recoveryCodes } = await addPasskey(cms, person, cookie)
   await confirm(cms, person, cookie, device)
-  runAfter('updateOne', MFA_RECOVERY_CODES, () => cms.call('/mfa/recovery-codes', { cookie }))
+  runAfter('updateOne', MFA_CHALLENGES, () => cms.call('/mfa/recovery-codes', { cookie }))
 
   const reply = await answerSignIn(cms, person, { method: 'recovery', code: recoveryCodes[0]! })
   expect(reply.cookie).toBeUndefined()
+  expect(reply.code).toBe('challenge_expired')
 })
 
 test('keeps a recovery code when wrong passwords lock the account meanwhile', async () => {
@@ -273,4 +275,19 @@ test.skipIf(isSqlite)('signs in while another request extends the same step', as
   const body = { token, method: 'email', code: getEmailedCode(cms, person.email) }
   expect((await cms.call('/mfa/login/verify', { body })).status).toBe(200)
   expect(isExtended).toBe(true)
+})
+
+test('counts no wrong code while wrong passwords lock the account', async () => {
+  const person = await createPerson(cms)
+  const { token } = await startSignIn(cms, person)
+  const data = { lockUntil: new Date(Date.now() + 60_000).toISOString() }
+  await cms.payload.db.updateOne({ collection: 'admins', id: person.id, data })
+
+  const body = { token, method: 'email', code: getEmailedCode(cms, person.email) }
+  expect((await cms.call('/mfa/login/verify', { body })).status).toBe(401)
+  const account = await cms.payload.db.findOne<{ id: number; failures: number }>({
+    collection: MFA_ACCOUNTS,
+    where: { userKey: { equals: `admins:${person.id}` } },
+  })
+  expect(account!.failures).toBe(0)
 })

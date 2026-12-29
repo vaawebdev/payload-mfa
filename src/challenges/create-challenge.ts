@@ -5,7 +5,7 @@ import type { MfaChallenge } from '../types.ts'
 
 export type CreateChallengeInput = Pick<
   MfaChallenge,
-  'purpose' | 'userKey' | 'webauthnChallenge' | 'credentialKind'
+  'purpose' | 'userKey' | 'webauthnChallenge' | 'credentialKind' | 'totpSecret'
 >
 
 export const createChallenge = async (
