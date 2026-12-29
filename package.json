@@ -1,6 +1,6 @@
 {
   "name": "@vaawebdev/payload-mfa",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Passkeys, authenticator apps, emailed codes and recovery codes for the Payload admin panel",
   "keywords": [
     "payload",
